@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tìm kiếm sách - FBook</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100">
+
+  <!-- Navbar -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+  <div class="max-w-6xl mx-auto p-6 mt-4">
+
+    <main class="w-full">
+
+      <div class="bg-white rounded-lg shadow-md p-4 mb-6 flex items-center gap-4">
+        <input type="text" placeholder="Tìm sách..."
+          class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+          id="search-input" />
+        <button id="search-button" class="px-5 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+          Tìm
+        </button>
+      </div>
+
+      <h2 class="text-xl font-semibold mb-4" id="results-title">Kết quả tìm kiếm</h2>
+
+      <div id="book-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <p id="loading-message" class="text-gray-500 col-span-full">Gõ từ khóa và nhấn Tìm để bắt đầu...</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // SỬA LỖI 1: Logic tải trang thông minh
+      // 1. Kiểm tra xem URL có param ?category=... không
+      const urlParams = new URLSearchParams(window.location.search);
+      const category = urlParams.get('category'); // Ví dụ: "Văn học"
+
+      if (category) {
+        // 2. Nếu có, gọi hàm tải sách theo thể loại
+        loadBooksByCategory(category);
+      } else {
+        // 3. Nếu không, tải tất cả sách như bình thường
+        loadAllBooks();
+      }
+
+      // 4. Gắn sự kiện cho nút Tìm kiếm (giữ nguyên)
+      const searchInput = document.getElementById('search-input');
+      const searchButton = document.getElementById('search-button');
+
+      searchButton.addEventListener('click', () => {
+        const query = searchInput.value.trim();
+        searchBooks(query);
+      });
+
+      searchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          const query = searchInput.value.trim();
+          searchBooks(query);
+        }
+      });
+    });
+
+    /**
+     * SỬA LỖI 2: Hàm MỚI để tải sách theo thể loại
+     */
+    async function loadBooksByCategory(category) {
+      const bookGrid = document.getElementById('book-grid');
+      const resultsTitle = document.getElementById('results-title');
+
+      bookGrid.innerHTML = '<p class="text-gray-500 col-span-full">Đang tải sách...</p>';
+      resultsTitle.innerText = `Sách thuộc thể loại: "${category}"`; // Cập nhật tiêu đề
+      document.getElementById('search-input').style.display = 'none'; // Ẩn ô tìm kiếm
+      document.getElementById('search-button').style.display = 'none'; // Ẩn nút tìm
+
+      try {
+        // 1. Gọi đúng API mà bạn đã chỉ định (.../category?type=...)
+        const response = await fetch(`http://localhost:8089/api/catalog/books/category?type=${encodeURIComponent(category)}`);
+        if (!response.ok) throw new Error('Không thể tải sách theo thể loại');
+
+        const books = await response.json(); // API này trả về List<Book>
+
+        // 2. Gọi hàm render (tái sử dụng)
+        renderBooks(books, bookGrid);
+
+      } catch (error) {
+        console.error('Lỗi khi tải sách theo thể loại:', error);
+        bookGrid.innerHTML = `<p class="text-red-500 col-span-full">Lỗi khi tải sách. Kiểm tra API backend.</p>`;
+      }
+    }
+
+    // --- Các hàm sau đây giữ nguyên, không thay đổi ---
+
+    /**
+     * HÀM GỐC: Tải toàn bộ sách (Giữ nguyên)
+     */
+    async function loadAllBooks() {
+      const bookGrid = document.getElementById('book-grid');
+      const resultsTitle = document.getElementById('results-title');
+
+      bookGrid.innerHTML = '<p class="text-gray-500 col-span-full">Đang tải sách...</p>';
+      resultsTitle.innerText = 'Danh sách tất cả sách';
+
+      try {
+        const response = await fetch('http://localhost:8089/api/catalog/books');
+        if (!response.ok) throw new Error('Không thể tải sách');
+
+        const books = await response.json();
+        renderBooks(books, bookGrid);
+
+      } catch (error) {
+        console.error('Lỗi khi tải sách:', error);
+        bookGrid.innerHTML = `<p class="text-red-500 col-span-full">Lỗi khi tải sách.</p>`;
+      }
+    }
+
+    /**
+     * HÀM TÌM KIẾM (Giữ nguyên)
+     */
+    async function searchBooks(query) {
+      const bookGrid = document.getElementById('book-grid');
+      const resultsTitle = document.getElementById('results-title');
+
+      if (!query) {
+        loadAllBooks(); // Nếu tìm rỗng thì tải lại tất cả
+        return;
+      }
+
+      bookGrid.innerHTML = '<p class="text-gray-500 col-span-full">Đang tìm kiếm...</p>';
+      resultsTitle.innerText = `Kết quả cho "${query}"`;
+
+      try {
+        const response = await fetch(`http://localhost:8089/api/catalog/search?query=${encodeURIComponent(query)}`);
+        if (!response.ok) throw new Error('Không thể tải kết quả tìm kiếm');
+
+        const books = await response.json();
+        renderBooks(books, bookGrid);
+
+      } catch (error) {
+        console.error('Lỗi khi tìm kiếm:', error);
+        bookGrid.innerHTML = `<p class="text-red-500 col-span-full">Lỗi khi tải kết quả tìm kiếm.</p>`;
+      }
+    }
+
+    /**
+     * HÀM TÁI SỬ DỤNG: Để render sách (Giữ nguyên)
+     */
+    function renderBooks(books, bookGrid) {
+      bookGrid.innerHTML = '';
+      if (!books || books.length === 0) {
+        bookGrid.innerHTML = '<p class="text-gray-500 col-span-full">Không tìm thấy sách nào.</p>';
+        return;
+      }
+
+      books.forEach(book => {
+        const imageUrl = book.coverImageUrl || 'https://picsum.photos/seed/default/400/560';
+        const bookArticle = document.createElement('article');
+        bookArticle.className = 'bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition';
+
+        bookArticle.innerHTML = `
+            <img src="${imageUrl}" alt="${book.title}" class="w-full h-64 object-cover">
+            <div class="p-4">
+              <h3 class="font-semibold text-lg text-gray-800 line-clamp-2">${book.title}</h3>
+              <p class="text-sm text-gray-600 mt-1">Tác giả: ${book.author || 'Không rõ'}</p>
+              <p class="text-sm text-gray-500 mt-1">Thể loại: ${book.category || 'Chưa phân loại'}</p>
+              <p class="text-indigo-600 font-medium mt-2">${book.price.toLocaleString('vi-VN')}₫</p>
+              <div class="mt-4 flex items-center justify-between">
+                <a href="/front/detail?id=${book.bookId}"
+                   class="px-3 py-1 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">
+                  Xem chi tiết
+                </a>
+                <button onclick="addToCart(${book.bookId}, ${book.price})"
+                  class="px-3 py-1 text-sm border rounded hover:bg-gray-100 transition">
+                  Thêm vào giỏ
+                </button>
+              </div>
+            </div>
+          `;
+        bookGrid.appendChild(bookArticle);
+      });
+    }
+
+    /**
+     * HÀM CHUNG: Thêm giỏ hàng (Giữ nguyên)
+     */
+    async function addToCart(bookId, price) {
+      const userId = sessionStorage.getItem('userId') || 1;
+      try {
+        const response = await fetch(`http://localhost:8089/api/cart/add?userId=${userId}&bookId=${bookId}&quantity=1&price=${price}`, {
+          method: 'POST'
+        });
+        if (response.ok) {
+          alert('Đã thêm vào giỏ hàng');
+        } else {
+          alert('Lỗi khi thêm vào giỏ hàng');
+        }
+      } catch (error) {
+        console.error('Lỗi thêm giỏ hàng:', error);
+        alert('Không thể thêm vào giỏ hàng');
+      }
+    }
+
+    function toggleUserMenu() {
+      const menu = document.getElementById('user-menu');
+      menu.classList.toggle('hidden');
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function (e) {
+      const userMenu = document.getElementById('user-menu');
+      const userInfo = document.getElementById('user-info');
+      if (userMenu && !userInfo.contains(e.target)) {
+        userMenu.classList.add('hidden');
+      }
+    });
+  </script>
+
+  <!-- Navbar scripts -->
+  <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+</body>
+
+</html>

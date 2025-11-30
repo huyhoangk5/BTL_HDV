@@ -1,0 +1,100 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            maxAge: 3600
+      routes:
+        # Auth Service (8081) - Direct API
+        - id: auth_service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=0
+
+        # Auth Service (8081) - With Service Prefix
+        - id: auth_service_prefixed
+          uri: http://localhost:8081
+          predicates:
+            - Path=/auth-service/**
+          filters:
+            - StripPrefix=1
+
+        # Catalog Service (8082)
+        - id: catalog_service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/catalog/**
+          filters:
+            - StripPrefix=0
+
+        # Shop Service (8083) - API
+        - id: shop_service_api
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/cart/**,/api/orders/**
+          filters:
+            - StripPrefix=0
+
+        # Shop Service (8083) - Frontend
+        - id: shop_service_frontend
+          uri: http://localhost:8083
+          predicates:
+            - Path=/front/**
+          filters:
+            - StripPrefix=0
+
+        # Gift Service (8084) - All endpoints
+        - id: gift_service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/gift-packages/**,/api/order-gifts/**,/api/gift-payments/**,/api/books/**
+          filters:
+            - StripPrefix=0
+
+        # Payment Service (8090)
+        - id: payment_service
+          uri: http://localhost:8090
+          predicates:
+            - Path=/api/payment/**,/api/payments/**
+          filters:
+            - StripPrefix=0
+
+        # Admin Service (8086)
+        - id: admin_service
+          uri: http://localhost:8086
+          predicates:
+            - Path=/api/admin/**
+          filters:
+            - StripPrefix=0
+
+        # Bank Service (8087)
+        - id: bank_service
+          uri: http://localhost:8087
+          predicates:
+            - Path=/api/bank/**
+          filters:
+            - StripPrefix=0
+
+        # Membership Service (8088)
+        - id: membership_service
+          uri: http://localhost:8088
+          predicates:
+            - Path=/api/membership/**,/dang-ky-thanh-vien,/config/**
+          filters:
+            - StripPrefix=0

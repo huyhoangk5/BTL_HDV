@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookGift - Dịch vụ Mua Tặng Sách</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="card-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1>📚 BookGift</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link active">Trang chủ</a></li>
+                <li><a href="orders.html" class="nav-link">Đơn hàng</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h2 class="hero-title">Tặng sách - Tặng tri thức</h2>
+            <p class="hero-subtitle">Dịch vụ mua tặng sách chuyên nghiệp với bao bì đẹp mắt</p>
+        </div>
+    </section>
+
+    <!-- Books Section -->
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">📚 Danh Sách Sách</h2>
+
+            <div class="search-filter">
+                <input type="text" id="searchBook" placeholder="Tìm kiếm sách..." class="search-input">
+                <div class="filter-buttons">
+                    <button class="btn-filter active" onclick="filterBooks('', event)">Tất cả</button>
+                    <button class="btn-filter" onclick="filterBooks('Kỹ năng sống', event)">Kỹ năng sống</button>
+                    <button class="btn-filter" onclick="filterBooks('Tiểu thuyết', event)">Tiểu thuyết</button>
+                    <button class="btn-filter" onclick="filterBooks('Công nghệ', event)">Công nghệ</button>
+                </div>
+            </div>
+
+            <div id="booksContainer" class="books-grid"></div>
+        </div>
+    </section>
+
+    <!-- Gift Packages Section -->
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">🎁 Các Gói Quà Tặng</h2>
+            <p class="section-subtitle">Chọn gói quà phù hợp để tặng kèm sách</p>
+            <div id="packagesContainer" class="packages-grid"></div>
+        </div>
+    </section>
+
+    <!-- Floating Cart Button -->
+    <button class="floating-cart" onclick="openCheckout()">
+        <span class="cart-icon">🛒</span>
+        <span class="cart-badge" id="cartBadge">0</span>
+    </button>
+
+    <!-- Checkout Modal -->
+    <div id="checkoutModal" class="modal">
+        <div class="modal-overlay" onclick="closeCheckout()"></div>
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>Đặt Hàng Tặng Sách</h2>
+                <button class="modal-close" onclick="closeCheckout()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="checkoutForm">
+                    <!-- Cart Items -->
+                    <div class="form-section">
+                        <h3>Sách đã chọn</h3>
+                        <div id="cartItems" class="cart-items"></div>
+                    </div>
+
+                    <!-- Recipient Info -->
+                    <div class="form-section">
+                        <h3>Thông tin người nhận</h3>
+                        <div class="form-row">
+                            <input type="text" name="recipientName" placeholder="Tên người nhận *" required>
+                            <input type="tel" name="recipientPhone" placeholder="Số điện thoại *" required>
+                        </div>
+                        <input type="text" name="recipientAddress" placeholder="Địa chỉ giao hàng *" required>
+                        <textarea name="message" placeholder="Lời nhắn (tùy chọn)" rows="3" maxlength="200"></textarea>
+                    </div>
+
+                    <!-- Gift Package -->
+                    <div class="form-section">
+                        <h3>Gói quà</h3>
+                        <select name="giftPackageId" id="giftPackageSelect" onchange="onPackageSelectChange()">
+                            <option value="">Không chọn gói quà</option>
+                        </select>
+                        <p class="form-hint">💡 Bạn có thể chọn gói quà ở phần trên hoặc thay đổi tại đây</p>
+                    </div>
+
+                    <!-- Delivery -->
+                    <div class="form-section">
+                        <h3>Giao hàng</h3>
+                        <div class="form-row">
+                            <input type="date" name="deliveryDate" required>
+                            <select name="deliveryMethod">
+                                <option value="STANDARD">Giao thường (3-5 ngày)</option>
+                                <option value="EXPRESS">Giao nhanh (1-2 ngày)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Summary -->
+                    <div class="order-summary">
+                        <div class="summary-row">
+                            <span>Tạm tính:</span>
+                            <span id="subtotal">0₫</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Phí gói quà:</span>
+                            <span id="giftFee">0₫</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Phí vận chuyển:</span>
+                            <span id="shippingFee">0₫</span>
+                        </div>
+                        <div class="summary-divider"></div>
+                        <div class="summary-row total">
+                            <span>Tổng cộng:</span>
+                            <span id="total">0₫</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">Đặt hàng</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Book Detail Modal -->
+    <div id="bookDetailModal" class="modal">
+        <div class="modal-overlay" onclick="closeBookDetail()"></div>
+        <div class="modal-container modal-medium">
+            <div class="modal-header">
+                <h2>Chi tiết sách</h2>
+                <button class="modal-close" onclick="closeBookDetail()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="bookDetailContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Package Detail Modal -->
+    <div id="packageDetailModal" class="modal">
+        <div class="modal-overlay" onclick="closePackageDetail()"></div>
+        <div class="modal-container modal-medium">
+            <div class="modal-header">
+                <h2>Chi tiết gói quà</h2>
+                <button class="modal-close" onclick="closePackageDetail()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="packageDetailContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+    <div id="loading" class="loading"></div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Giỏ hàng - FBook</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .btn-more {
+      background-color: #3b82f6;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: 500;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-more:hover {
+      background-color: #2563eb;
+      transform: scale(1.05);
+    }
+
+    .btn-delete {
+      color: #ef4444;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-delete:hover {
+      color: #dc2626;
+    }
+
+    .qty-input {
+      width: 60px;
+      text-align: center;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      padding: 4px;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50">
+
+  <!-- Navbar -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+  <main class="max-w-4xl mx-auto">
+    <!-- Thanh tiêu đề giỏ hàng -->
+    <div class="flex items-center justify-between mb-6">
+      <a href="/front/books" class="btn-more">⬅ Quay về mua sắm</a>
+      <h1 id="cart-title" class="text-2xl font-bold text-center flex-1">Giỏ hàng (Đang tải...)</h1>
+    </div>
+
+    <div id="cart-container" class="bg-white rounded-lg shadow">
+      <div id="cart-orders" class="p-6 divide-y">
+        <p id="loading-message">Đang tải giỏ hàng của bạn...</p>
+      </div>
+    </div>
+
+    <div id="empty-cart" class="hidden text-center p-8 bg-white rounded-lg shadow">
+      <h2 class="text-2xl font-semibold mb-4">Giỏ hàng trống</h2>
+      <p class="text-gray-500 mb-6">Bạn chưa thêm sản phẩm nào.</p>
+      <a href="/front/books" class="btn-more">Tiếp tục mua sắm</a>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Lấy userId từ sessionStorage
+      const userId = sessionStorage.getItem('userId') || '1';
+      fetchCartOrders(parseInt(userId));
+    });
+
+    async function fetchCartOrders(userId) {
+      const cartContainer = document.getElementById('cart-container');
+      const cartOrdersDiv = document.getElementById('cart-orders');
+      const cartTitle = document.getElementById('cart-title');
+      const emptyCartDiv = document.getElementById('empty-cart');
+      const loadingMessage = document.getElementById('loading-message');
+
+      try {
+        const response = await fetch(`http://localhost:8089/api/cart/user/${userId}/orders`);
+        if (!response.ok) throw new Error('Không thể tải giỏ hàng');
+
+        const orders = await response.json();
+        loadingMessage.remove();
+
+        if (!orders || orders.length === 0) {
+          cartContainer.style.display = 'none';
+          emptyCartDiv.style.display = 'block';
+          return;
+        }
+
+        cartTitle.innerText = `Giỏ hàng (${orders.length} đơn hàng)`;
+
+        for (const order of orders) {
+          const orderDiv = document.createElement('div');
+          orderDiv.className = 'border rounded-lg shadow mb-6 bg-white';
+
+          let itemsHtml = '';
+          for (const item of order.items) {
+            itemsHtml += `
+              <div class="flex items-center justify-between p-4 border-b">
+                <div class="flex items-center gap-4">
+                  <a href="/front/books?id=${item.bookId}">
+                    <img src="${item.imageUrl || 'https://picsum.photos/100/150'}" 
+                         alt="${item.title || 'Sách'}" class="w-20 h-28 object-cover rounded">
+                  </a>
+                  <div>
+                    <a href="/front/books?id=${item.bookId}" class="hover:underline">
+                      <h3 class="font-semibold text-indigo-700">${item.title || 'Sách'}</h3>
+                    </a>
+                    <p class="text-sm text-gray-500">Giá: ${item.price.toLocaleString('vi-VN')}₫</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <input type="number" min="1" value="${item.quantity}" 
+                         class="qty-input" 
+                         onchange="updateQuantity(${order.orderId}, ${item.orderItemId}, this.value)">
+                  <span class="btn-delete" onclick="deleteItem(${order.orderId}, ${item.orderItemId})">Xóa</span>
+                </div>
+              </div>
+            `;
+          }
+
+          orderDiv.innerHTML = `
+            <h2 class="text-lg font-bold p-4 bg-gray-100">
+              Đơn hàng #${order.orderId} - Trạng thái: ${order.status}
+            </h2>
+            ${itemsHtml}
+            <div class="flex justify-between p-4">
+              <span>Tổng cộng:</span>
+              <span class="text-indigo-600 font-bold">${order.totalAmount.toLocaleString('vi-VN')}₫</span>
+            </div>
+            <div class="flex justify-between p-4 gap-4">
+              <a href="./confirm-order.html?orderId=${order.orderId}" 
+                 class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                 Xác nhận đặt hàng
+              </a>
+              <a href="/front/books" class="btn-more">Mua thêm</a>
+            </div>
+          `;
+          cartOrdersDiv.appendChild(orderDiv);
+        }
+
+      } catch (error) {
+        console.error(error);
+        loadingMessage.innerHTML = `
+          <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+            <strong>Lỗi!</strong> Không thể tải giỏ hàng.
+            <p>(Kiểm tra Console (F12) để xem có phải lỗi CORS không).</p>
+          </div>
+        `;
+      }
+    }
+
+    async function updateQuantity(orderId, orderItemId, newQty) {
+      try {
+        const response = await fetch(`http://localhost:8089/api/cart/${orderId}/update/${orderItemId}?quantity=${newQty}`, {
+          method: 'PUT'
+        });
+        if (response.ok) {
+          alert('Đã cập nhật số lượng');
+          location.reload();
+        } else {
+          alert('Lỗi khi cập nhật số lượng');
+        }
+      } catch (error) {
+        console.error(error);
+        alert('Không thể cập nhật số lượng');
+      }
+    }
+
+    async function deleteItem(orderId, orderItemId) {
+      if (!confirm('Bạn có chắc muốn xóa sản phẩm này?')) return;
+      try {
+        const response = await fetch(`http://localhost:8089/api/cart/${orderId}/delete/${orderItemId}`, {
+          method: 'DELETE'
+        });
+        if (response.ok) {
+          alert('Đã xóa sản phẩm');
+          location.reload();
+        } else {
+          alert('Lỗi khi xóa sản phẩm');
+        }
+      } catch (error) {
+        console.error(error);
+        alert('Không thể xóa sản phẩm');
+      }
+    }
+  </script>
+
+  <!-- Navbar scripts -->
+  <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+
+</body>
+
+</html>

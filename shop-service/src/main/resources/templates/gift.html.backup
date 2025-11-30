@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.w3.org/1999/xhtml">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dịch Vụ Quà Tặng - FBook</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 9999;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .toast.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+
+        .toast.hiding {
+            animation: slideOut 0.3s ease-out;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+
+    <!-- Navigation (giống shop) -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex justify-between">
+                <div class="flex space-x-7">
+                    <div>
+                        <a href="/front/" class="flex items-center py-4 px-2">
+                            <span class="font-bold text-indigo-600 text-lg">FBook</span>
+                        </a>
+                    </div>
+                    <div class="hidden md:flex items-center space-x-1">
+                        <a href="/front/" class="py-4 px-2 text-gray-500 hover:text-indigo-600">Trang chủ</a>
+                        <a href="/front/books" class="py-4 px-2 text-gray-500 hover:text-indigo-600">Sách</a>
+                        <a href="/front/category" class="py-4 px-2 text-gray-500 hover:text-indigo-600">Thể loại</a>
+                        <a href="/front/gift" class="py-4 px-2 text-indigo-600 font-semibold">🎁 Quà Tặng</a>
+                        <a href="/front/membership" class="py-4 px-2 text-gray-500 hover:text-indigo-600">👥 Thành
+                            Viên</a>
+                        <a href="/front/cart" class="py-4 px-2 text-gray-500 hover:text-indigo-600">Giỏ hàng 🛒</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero -->
+        <section class="bg-gradient-to-r from-purple-500 to-pink-500 text-white py-16">
+            <div class="max-w-6xl mx-auto px-4 text-center">
+                <h1 class="text-4xl font-bold mb-4">🎁 Dịch Vụ Quà Tặng Sách</h1>
+                <p class="text-xl">Tặng sách - Tặng tri thức với bao bì đẹp mắt</p>
+            </div>
+        </section>
+
+        <div class="max-w-6xl mx-auto p-6 space-y-12">
+
+            <!-- Gift Packages -->
+            <section>
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Các Gói Quà Tặng</h2>
+                <div id="packages-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <p class="text-gray-500">Đang tải gói quà...</p>
+                </div>
+            </section>
+
+            <!-- Books for Gift -->
+            <section>
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Chọn Sách Để Tặng</h2>
+                <div class="mb-4">
+                    <input type="text" id="searchBook" placeholder="Tìm kiếm sách..."
+                        class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                    <p class="text-gray-500">Đang tải sách...</p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Floating Cart -->
+    <button onclick="openGiftCart()"
+        class="fixed bottom-6 right-6 bg-purple-600 text-white p-4 rounded-full shadow-lg hover:bg-purple-700 transition">
+        🛒 <span id="cart-count" class="ml-1 font-bold">0</span>
+    </button>
+
+    <!-- Gift Cart Modal -->
+    <div id="giftCartModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">Giỏ Quà Tặng</h2>
+                <button onclick="closeGiftCart()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+
+            <div id="cart-items" class="space-y-4 mb-6"></div>
+
+            <form id="giftOrderForm" class="space-y-6">
+                <!-- Thông tin người tặng -->
+                <div class="bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3 text-purple-700">Thông Tin Người Tặng</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" name="senderName" placeholder="Tên người tặng *" required
+                            class="w-full px-4 py-3 border-2 border-purple-200 rounded-lg focus:border-purple-500 focus:outline-none">
+                        <input type="tel" name="senderPhone" placeholder="Số điện thoại người tặng"
+                            class="w-full px-4 py-3 border-2 border-purple-200 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Thông tin người nhận -->
+                <div class="bg-gradient-to-r from-blue-50 to-cyan-50 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3 text-blue-700">Thông Tin Người Nhận</h3>
+                    <div class="space-y-3">
+                        <input type="text" name="recipientName" placeholder="Tên người nhận *" required
+                            class="w-full px-4 py-3 border-2 border-blue-200 rounded-lg focus:border-blue-500 focus:outline-none">
+                        <input type="tel" name="recipientPhone" placeholder="Số điện thoại *" required
+                            class="w-full px-4 py-3 border-2 border-blue-200 rounded-lg focus:border-blue-500 focus:outline-none">
+                        <input type="text" name="recipientAddress" placeholder="Địa chỉ giao hàng *" required
+                            class="w-full px-4 py-3 border-2 border-blue-200 rounded-lg focus:border-blue-500 focus:outline-none">
+                        <textarea name="message" placeholder="Lời nhắn gửi tặng (tùy chọn)" rows="3"
+                            class="w-full px-4 py-3 border-2 border-blue-200 rounded-lg focus:border-blue-500 focus:outline-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- Gói quà -->
+                <div class="bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3 text-amber-700">Gói Quà</h3>
+                    <select name="giftPackageId" id="packageSelect" onchange="updateTotalAmount()"
+                        class="w-full px-4 py-3 border-2 border-amber-200 rounded-lg focus:border-amber-500 focus:outline-none">
+                        <option value="">Không chọn gói quà</option>
+                    </select>
+                    <p class="text-sm text-gray-500 mt-2">Bạn có thể chọn gói quà ở phần trên hoặc thay đổi tại đây</p>
+                </div>
+
+                <!-- Phương thức vận chuyển -->
+                <div class="bg-gradient-to-r from-green-50 to-emerald-50 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3 text-green-700">Phương Thức Vận Chuyển</h3>
+                    <select name="deliveryMethod" id="deliveryMethodSelect" onchange="updateTotalAmount()"
+                        class="w-full px-4 py-3 border-2 border-green-200 rounded-lg focus:border-green-500 focus:outline-none">
+                        <option value="STANDARD">Giao thường (20.000₫) - Dự kiến 2 ngày</option>
+                        <option value="EXPRESS">Giao hỏa tốc Hà Nội (60.000₫) - Giao trong ngày</option>
+                    </select>
+                </div>
+
+                <!-- Tổng tiền và nút đặt hàng -->
+                <div class="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-lg">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-lg font-semibold text-gray-700">Tổng cộng:</span>
+                        <span class="text-2xl font-bold text-purple-600"><span id="total-amount">0</span>₫</span>
+                    </div>
+                    <button type="submit"
+                        class="w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-lg font-bold rounded-lg hover:from-purple-700 hover:to-pink-700 transform hover:scale-105 transition-all duration-200 shadow-lg">
+                        🎁 Đặt Hàng Ngay
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let giftCart = [];
+        let allBooks = [];
+        let allPackages = [];
+
+        // Load data
+        async function loadGiftPackages() {
+            try {
+                const response = await fetch('http://localhost:8089/api/gift-packages');
+                const result = await response.json();
+                allPackages = result.data || result;
+                displayPackages(allPackages);
+                populatePackageSelect();
+            } catch (error) {
+                console.error('Lỗi tải gói quà:', error);
+            }
+        }
+
+        async function loadBooks() {
+            try {
+                // Gọi qua Gateway
+                const response = await fetch('http://localhost:8089/api/catalog/books');
+                allBooks = await response.json();
+                displayBooks(allBooks);
+            } catch (error) {
+                console.error('Lỗi tải sách:', error);
+            }
+        }
+
+        function displayPackages(packages) {
+            const grid = document.getElementById('packages-grid');
+            if (!packages || packages.length === 0) {
+                grid.innerHTML = '<p class="text-gray-500">Không có gói quà</p>';
+                return;
+            }
+
+            grid.innerHTML = packages.map(pkg => `
+        <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
+          <div class="text-4xl mb-4">🎁</div>
+          <h3 class="font-bold text-xl mb-2">${pkg.packageName}</h3>
+          <p class="text-gray-600 text-sm mb-4">${pkg.description || ''}</p>
+          <p class="text-purple-600 font-bold text-lg">${(pkg.packageFee || 0).toLocaleString('vi-VN')}₫</p>
+        </div>
+      `).join('');
+        }
+
+        function displayBooks(books) {
+            const grid = document.getElementById('books-grid');
+            if (!books || books.length === 0) {
+                grid.innerHTML = '<p class="text-gray-500">Không có sách</p>';
+                return;
+            }
+
+            grid.innerHTML = books.map(book => `
+        <div class="bg-white rounded-lg shadow overflow-hidden hover:shadow-lg transition">
+          <img src="${book.coverImageUrl || 'https://via.placeholder.com/300x400'}" 
+               alt="${book.title}" class="w-full h-48 object-cover">
+          <div class="p-4">
+            <h3 class="font-bold line-clamp-2 mb-2">${book.title}</h3>
+            <p class="text-sm text-gray-600 mb-2">${book.author}</p>
+            <p class="text-purple-600 font-bold mb-4">${book.price?.toLocaleString('vi-VN')}₫</p>
+            <button onclick="addToGiftCart(${book.bookId}, '${book.title}', ${book.price})"
+                    class="w-full px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700">
+              Thêm vào giỏ quà
+            </button>
+          </div>
+        </div>
+      `).join('');
+        }
+
+        function populatePackageSelect() {
+            const select = document.getElementById('packageSelect');
+            select.innerHTML = '<option value="" data-fee="0">Không chọn gói quà</option>' +
+                allPackages.map(pkg => `
+          <option value="${pkg.giftPackageId}" data-fee="${pkg.packageFee || 0}">${pkg.packageName} - ${pkg.packageFee?.toLocaleString('vi-VN')}₫</option>
+        `).join('');
+        }
+
+        function addToGiftCart(bookId, title, price) {
+            const existing = giftCart.find(item => item.bookId === bookId);
+            if (existing) {
+                existing.quantity++;
+                showToast('📚 Đã tăng số lượng sách trong giỏ', 'success');
+            } else {
+                giftCart.push({ bookId, title, price, quantity: 1 });
+                showToast('✅ Đã thêm sách vào giỏ quà!', 'success');
+            }
+            updateCartUI();
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span style="font-size: 20px;">${type === 'success' ? '✓' : '✗'}</span>
+                <span style="font-weight: 500;">${message}</span>
+            `;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-count').textContent = giftCart.reduce((sum, item) => sum + item.quantity, 0);
+
+            const cartItems = document.getElementById('cart-items');
+            if (giftCart.length === 0) {
+                cartItems.innerHTML = '<p class="text-gray-500">Giỏ quà trống</p>';
+                document.getElementById('total-amount').textContent = '0';
+                return;
+            }
+
+            cartItems.innerHTML = giftCart.map((item, index) => `
+        <div class="flex justify-between items-center border-b pb-2">
+          <div>
+            <p class="font-semibold">${item.title}</p>
+            <p class="text-sm text-gray-600">${item.price?.toLocaleString('vi-VN')}₫ x ${item.quantity}</p>
+          </div>
+          <button onclick="removeFromGiftCart(${index})" class="text-red-500 hover:text-red-700">Xóa</button>
+        </div>
+      `).join('');
+
+            updateTotalAmount();
+        }
+
+        function updateTotalAmount() {
+            const subtotal = giftCart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            // Phí gói quà
+            const packageSelect = document.getElementById('packageSelect');
+            const giftFee = packageSelect.selectedOptions[0]?.dataset.fee ? parseInt(packageSelect.selectedOptions[0].dataset.fee) : 0;
+
+            // Phí vận chuyển
+            const deliveryMethod = document.querySelector('[name="deliveryMethod"]')?.value || 'STANDARD';
+            const shippingFee = deliveryMethod === 'EXPRESS' ? 50000 : 30000;
+
+            const total = subtotal + giftFee + shippingFee;
+            document.getElementById('total-amount').textContent = total.toLocaleString('vi-VN');
+        }
+
+        function removeFromGiftCart(index) {
+            giftCart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function openGiftCart() {
+            document.getElementById('giftCartModal').classList.remove('hidden');
+        }
+
+        function closeGiftCart() {
+            document.getElementById('giftCartModal').classList.add('hidden');
+        }
+
+        document.getElementById('giftOrderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+
+            // Tạo deliveryDate với giờ hiện tại từ input date
+            const selectedDate = new Date(formData.get('deliveryDate'));
+            const now = new Date();
+            selectedDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+            const deliveryDateTime = selectedDate.toISOString().slice(0, 19);
+
+            // Format items theo backend expect: { bookId, quantity }
+            const items = giftCart.map(item => ({
+                bookId: item.bookId,
+                quantity: item.quantity
+            }));
+
+            const orderData = {
+                userId: parseInt(sessionStorage.getItem('userId')) || 1,
+                recipientName: formData.get('recipientName'),
+                recipientPhone: formData.get('recipientPhone'),
+                recipientAddress: formData.get('recipientAddress'),
+                message: formData.get('message') || null,
+                giftPackageId: formData.get('giftPackageId') ? parseInt(formData.get('giftPackageId')) : null,
+                items: items,
+                deliveryMethod: formData.get('deliveryMethod'),
+                deliveryDate: deliveryDateTime
+            };
+
+            try {
+                // Gọi qua SOA Gateway (kiến trúc chuẩn)
+                const response = await fetch('http://localhost:8089/api/order-gifts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    showToast('🎉 Đặt hàng thành công! Mã đơn: #' + (result.data?.orderGiftId || result.orderGiftId || ''), 'success');
+                    giftCart = [];
+                    updateCartUI();
+                    closeGiftCart();
+                    e.target.reset();
+
+                    // Chuyển đến trang đơn hàng sau 2 giây
+                    setTimeout(() => {
+                        window.location.href = '/front/gift-orders';
+                    }, 2000);
+                } else {
+                    const errorText = await response.text();
+                    console.error('Error response:', errorText);
+                    showToast('❌ Lỗi đặt hàng: ' + errorText, 'error');
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                showToast('❌ Không thể đặt hàng! Vui lòng thử lại.', 'error');
+            }
+        });
+
+        // Search
+        document.getElementById('searchBook').addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = allBooks.filter(book =>
+                book.title.toLowerCase().includes(query) ||
+                book.author.toLowerCase().includes(query)
+            );
+            displayBooks(filtered);
+        });
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            loadGiftPackages();
+            loadBooks();
+
+            // Event listeners for total calculation
+            document.getElementById('packageSelect')?.addEventListener('change', updateTotalAmount);
+            document.querySelector('[name="deliveryMethod"]')?.addEventListener('change', updateTotalAmount);
+        });
+    </script>
+
+</body>
+
+</html>

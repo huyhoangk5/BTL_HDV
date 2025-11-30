@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Bookstore Management</title>
+    <link rel="stylesheet" href="/css/admin-styles.css">
+
+    <!-- Thêm Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            border-left: 5px solid #667eea;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card.books {
+            border-left-color: #667eea;
+        }
+
+        .stat-card.orders {
+            border-left-color: #48bb78;
+        }
+
+        .stat-card.users {
+            border-left-color: #f093fb;
+        }
+
+        .stat-card.revenue {
+            border-left-color: #ffd700;
+        }
+
+        .stat-icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-change {
+            margin-top: 10px;
+            font-size: 0.85em;
+        }
+
+        .stat-change.positive {
+            color: #48bb78;
+        }
+
+        .stat-change.negative {
+            color: #f56565;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .chart-card canvas {
+            max-height: 300px;
+        }
+
+        .recent-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+        .recent-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .recent-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .recent-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+
+        .recent-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .recent-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-completed {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .status-shipping {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        .status-cancelled {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .quick-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 Bookstore Admin</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item active">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="/books-page" class="nav-item">
+                    <span class="nav-icon">📖</span>
+                    <span class="nav-text">Quản Lý Sách</span>
+                </a>
+                <a href="/order" class="nav-item">
+                    <span class="nav-icon">🛒</span>
+                    <span class="nav-text">Đơn Hàng</span>
+                </a>
+                <a href="/user" class="nav-item">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">Người Dùng</span>
+                </a>
+                <a href="/membership" class="nav-item">
+                    <span class="nav-icon">💎</span>
+                    <span class="nav-text">Membership</span>
+                </a>
+                <a href="/giftPackage" class="nav-item">
+                    <span class="nav-icon">🎁</span>
+                    <span class="nav-text">Gói Quà</span>
+                </a>
+                <a href="/orderGift" class="nav-item">
+                    <span class="nav-icon">🎀</span>
+                    <span class="nav-text">Đơn Quà Tặng</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h1>📊 Dashboard Tổng Quan</h1>
+                <p>Chào mừng trở lại! Đây là tổng quan hệ thống của bạn.</p>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="quick-stats">
+                <div class="stat-card books">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-label">Tổng Sách</div>
+                    <div class="stat-value" id="totalBooks">0</div>
+                    <!-- <div class="stat-change positive">↑ 12% so với tháng trước</div> -->
+                </div>
+
+                <div class="stat-card orders">
+                    <div class="stat-icon">🛍️</div>
+                    <div class="stat-label">Đơn Hàng</div>
+                    <div class="stat-value" id="totalOrders">0</div>
+                    <!-- <div class="stat-change positive">↑ 8% so với tháng trước</div> -->
+                </div>
+
+                <div class="stat-card users">
+                    <div class="stat-icon">👨‍👩‍👧‍👦</div>
+                    <div class="stat-label">Người Dùng</div>
+                    <div class="stat-value" id="totalUsers">0</div>
+                    <!-- <div class="stat-change positive">↑ 15% so với tháng trước</div> -->
+                </div>
+
+                <div class="stat-card revenue">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-label">Doanh Thu Tháng</div>
+                    <div class="stat-value" id="monthlyRevenue">0đ</div>
+                    <div class="stat-change positive" id="revenueChange">↑ 23% so với tháng trước</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>📈 Doanh Thu Theo Tháng</h3>
+                    <canvas id="revenueChart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h3>📊 Phân Loại Đơn Hàng</h3>
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Recent Orders -->
+            <!-- <div class="recent-section">
+                <h3>🛒 Đơn Hàng Gần Đây</h3>
+                <table class="recent-table">
+                    <thead>
+                        <tr>
+                            <th>Mã ĐH</th>
+                            <th>Khách Hàng</th>
+                            <th>Ngày</th>
+                            <th>Tổng Tiền</th>
+                            <th>Trạng Thái</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentOrders">
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 40px; color: #999;">
+                                Đang tải dữ liệu...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div> -->
+        </main>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8086/admin/dashboard';
+
+        let revenueChart = null;
+        let statusChart = null;
+
+        // ========== 1. LOAD DASHBOARD DATA ==========
+        async function loadDashboardData() {
+            try {
+                await Promise.all([
+                    loadDashboardStats(),
+                    loadMonthlyRevenueChart(),
+                    loadOrderStatusChart()
+                    // loadRecentOrders() - Đã comment phần này trong HTML
+                ]);
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // ========== 2. LOAD THỐNG KÊ TỔNG QUAN ==========
+        async function loadDashboardStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                const stats = await response.json();
+
+                document.getElementById('totalBooks').textContent = stats.totalBooks;
+                document.getElementById('totalOrders').textContent = stats.totalOrders;
+                document.getElementById('totalUsers').textContent = stats.totalUsers;
+                document.getElementById('monthlyRevenue').textContent = formatCurrency(stats.monthlyRevenue);
+
+                // Cập nhật % thay đổi
+                const revenueChange = document.getElementById('revenueChange');
+                const changePercent = stats.revenueChangePercent;
+                if (changePercent >= 0) {
+                    revenueChange.className = 'stat-change positive';
+                    revenueChange.textContent = `↑ ${changePercent}% so với tháng trước`;
+                } else {
+                    revenueChange.className = 'stat-change negative';
+                    revenueChange.textContent = `↓ ${Math.abs(changePercent)}% so với tháng trước`;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // ========== 3. BIỂU ĐỒ DOANH THU THEO THÁNG (LINE CHART) ==========
+        async function loadMonthlyRevenueChart() {
+            try {
+                const response = await fetch(`${API_BASE}/revenue/monthly`);
+                if (!response.ok) {
+                    throw new Error('API error: ' + response.status);
+                }
+                const data = await response.json();
+                
+                console.log('Monthly revenue data:', data);
+
+                // Nếu không có dữ liệu, tạo dữ liệu mẫu
+                let labels, revenues;
+                if (!data || data.length === 0) {
+                    console.warn('No revenue data, using sample data');
+                    labels = ['Tháng này'];
+                    revenues = [0];
+                } else {
+                    labels = data.map(item => formatMonth(item.month));
+                    revenues = data.map(item => item.revenue);
+                }
+
+                const ctx = document.getElementById('revenueChart').getContext('2d');
+
+                // Hủy chart cũ nếu có
+                if (revenueChart) revenueChart.destroy();
+
+                revenueChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Doanh thu (VNĐ)',
+                            data: revenues,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: '#667eea',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        return 'Doanh thu: ' + formatCurrency(context.parsed.y);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function (value) {
+                                        return formatCurrencyShort(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading revenue chart:', error);
+                // Vẽ chart rỗng khi có lỗi
+                const ctx = document.getElementById('revenueChart').getContext('2d');
+                if (revenueChart) revenueChart.destroy();
+                revenueChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Không có dữ liệu'],
+                        datasets: [{
+                            label: 'Doanh thu (VNĐ)',
+                            data: [0],
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+        }
+
+        // ========== 4. BIỂU ĐỒ TRẠNG THÁI ĐƠN HÀNG (PIE CHART) ==========
+        async function loadOrderStatusChart() {
+            try {
+                const response = await fetch(`${API_BASE}/orders/status-count`);
+                if (!response.ok) {
+                    throw new Error('API error: ' + response.status);
+                }
+                const data = await response.json();
+                
+                console.log('Order status data:', data);
+
+                // Nếu không có dữ liệu, tạo dữ liệu mẫu
+                let labels, counts, colors;
+                if (!data || data.length === 0) {
+                    console.warn('No status data, using sample data');
+                    labels = ['Chưa có đơn hàng'];
+                    counts = [1];
+                    colors = ['#e0e0e0'];
+                } else {
+                    labels = data.map(item => getStatusText(item.status));
+                    counts = data.map(item => item.count);
+                    colors = data.map(item => getStatusColor(item.status));
+                }
+
+                const ctx = document.getElementById('statusChart').getContext('2d');
+
+                // Hủy chart cũ nếu có
+                if (statusChart) statusChart.destroy();
+
+                statusChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: counts,
+                            backgroundColor: colors,
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'bottom'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                        return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading status chart:', error);
+                // Vẽ chart rỗng khi có lỗi
+                const ctx = document.getElementById('statusChart').getContext('2d');
+                if (statusChart) statusChart.destroy();
+                statusChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Lỗi tải dữ liệu'],
+                        datasets: [{
+                            data: [1],
+                            backgroundColor: ['#f56565']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+        }
+
+
+
+        // ========== HELPER FUNCTIONS ==========
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('vi-VN');
+        }
+
+        function formatCurrency(amount) {
+            if (!amount) return '0đ';
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND'
+            }).format(amount);
+        }
+
+        function formatCurrencyShort(amount) {
+            if (amount >= 1000000) {
+                return (amount / 1000000).toFixed(1) + 'tr';
+            }
+            if (amount >= 1000) {
+                return (amount / 1000).toFixed(0) + 'k';
+            }
+            return amount.toFixed(0);
+        }
+
+        function formatMonth(monthStr) {
+            // "2024-11" -> "Tháng 11/2024"
+            const [year, month] = monthStr.split('-');
+            return `Th${month}/${year}`;
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'PENDING': 'Chờ xác nhận',
+                'PAID': 'Đã thanh toán',
+                'COMPLETED': 'Hoàn thành',
+                'SHIPPING': 'Đang giao',
+                'CANCELLED': 'Đã hủy',
+                'CONFIRMED': 'Đã xác nhận',
+                'PROCESSING': 'Đang xử lý',
+                'DELIVERED': 'Đã giao',
+                'REFUNDED': 'Đã hoàn tiền'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getStatusColor(status) {
+            const colorMap = {
+                'PENDING': '#ffc107',
+                'PAID': '#28a745',
+                'COMPLETED': '#28a745',
+                'SHIPPING': '#17a2b8',
+                'CANCELLED': '#dc3545',
+                'CONFIRMED': '#20c997',
+                'PROCESSING': '#fd7e14',
+                'DELIVERED': '#28a745',
+                'REFUNDED': '#6c757d'
+            };
+            return colorMap[status] || '#6c757d';
+        }
+
+        // ========== LOAD DATA KHI TRANG TẢI ==========
+        document.addEventListener('DOMContentLoaded', loadDashboardData);
+    </script>
+</body>
+
+</html>

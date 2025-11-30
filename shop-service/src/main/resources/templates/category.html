@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thể loại sách - FBook</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50">
+
+  <!-- Navbar -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+  <main class="max-w-6xl mx-auto p-6">
+    <h1 class="text-3xl font-bold mb-6 text-gray-800">Khám Phá Thể Loại</h1>
+
+    <div id="category-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-5">
+      <p class="text-gray-500 col-span-full">Đang tải thể loại...</p>
+    </div>
+  </main>
+
+  <footer class="bg-gray-800 text-gray-300 p-10 mt-12">
+    <div class="max-w-6xl mx-auto text-center">
+      <p>&copy; 2025 FBook. Đã đăng ký bản quyền.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Hàm này chạy ngay khi trang được tải
+    document.addEventListener('DOMContentLoaded', function () {
+      checkLoginStatus();
+      loadCategories(); // <-- SỬA LỖI 2: Gọi hàm mới
+    });
+
+    /**
+     * SỬA LỖI 3: Hàm mới để tải các thể loại
+     */
+    async function loadCategories() {
+      const grid = document.getElementById('category-grid');
+
+      try {
+        // 1. Gọi API /api/catalog/categories (mà bạn vừa tạo ở backend)
+        const response = await fetch('http://localhost:8089/api/catalog/categories');
+        if (!response.ok) {
+          throw new Error('Không thể tải danh sách thể loại');
+        }
+
+        // 2. Lấy danh sách (là một mảng String)
+        const categories = await response.json(); // Ví dụ: ["Văn học", "Kinh tế", ...]
+
+        grid.innerHTML = ''; // Xóa chữ "Đang tải..."
+
+        if (!categories || categories.length === 0) {
+          grid.innerHTML = '<p class="text-gray-500 col-span-full">Không có thể loại nào.</p>';
+          return;
+        }
+
+        // 3. Lặp qua từng thể loại và tạo HTML
+        categories.forEach(category => {
+          const categoryHtml = `
+            <a href="/front/books?category=${encodeURIComponent(category)}"
+               class="bg-white p-6 rounded-lg shadow-md flex flex-col items-center justify-center
+                      hover:shadow-lg hover:-translate-y-1 transition-all text-center">
+
+              <span class="text-5xl mb-3">${getCategoryIcon(category)}</span>
+              <span class="text-lg font-semibold text-gray-800">${category}</span>
+            </a>
+          `;
+          // 4. Thêm HTML vào grid
+          grid.innerHTML += categoryHtml;
+        });
+
+      } catch (error) {
+        console.error('Lỗi tải thể loại:', error);
+        grid.innerHTML = '<p class="text-red-500 col-span-full">Lỗi khi tải thể loại.</p>';
+      }
+    }
+
+    /**
+     * Hàm trợ giúp (bonus) để chọn icon emoji
+     */
+    function getCategoryIcon(category) {
+      const lowerCat = category.toLowerCase();
+      if (lowerCat.includes('văn học')) return '📚';
+      if (lowerCat.includes('khoa học')) return '🔬';
+      if (lowerCat.includes('kinh tế')) return '📈';
+      if (lowerCat.includes('tâm lý')) return '🧠';
+      if (lowerCat.includes('self-help')) return '🌱';
+      if (lowerCat.includes('lịch sử')) return '📜';
+      return '📖'; // Icon mặc định
+    }
+
+    // --- Các hàm đăng nhập (Giữ nguyên) ---
+
+    function checkLoginStatus() {
+      const username = sessionStorage.getItem('username');
+      const role = sessionStorage.getItem('role');
+      const guestLinks = document.getElementById('guest-links');
+      const userInfo = document.getElementById('user-info');
+      const welcomeMessage = document.getElementById('welcome-message');
+
+      if (username && role) {
+        guestLinks.style.display = 'none';
+        userInfo.style.display = 'flex';
+        welcomeMessage.textContent = `Chào, ${username} (${role})`;
+      } else {
+        guestLinks.style.display = 'flex';
+        userInfo.style.display = 'none';
+      }
+    }
+
+    function handleLogout() {
+      sessionStorage.clear();
+      window.location.reload();
+    }
+
+    function toggleUserMenu() {
+      const menu = document.getElementById('user-menu');
+      menu.classList.toggle('hidden');
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function (e) {
+      const userMenu = document.getElementById('user-menu');
+      const userInfo = document.getElementById('user-info');
+      if (userMenu && !userInfo.contains(e.target)) {
+        userMenu.classList.add('hidden');
+      }
+    });
+  </script>
+
+  <!-- Navbar scripts -->
+  <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+</body>
+
+</html>

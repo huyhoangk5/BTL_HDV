@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FBook - Trang chủ</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50">
+
+  <!-- Use new navbar fragment -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+  <main>
+    <section class="relative w-full h-[400px] bg-gray-300">
+      <img src="https://picsum.photos/1200/400?random=1" alt="Banner cửa hàng" class="w-full h-full object-cover" />
+      <div class="absolute inset-0 bg-black bg-opacity-40 flex flex-col items-center justify-center text-center p-4">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4">Chào mừng đến với FBook</h1>
+        <p class="text-lg text-gray-200 mb-6">Nơi tri thức bắt đầu. Khám phá hàng ngàn đầu sách hay.</p>
+        <a href="/front/books"
+          class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition">
+          Mua sắm ngay
+        </a>
+      </div>
+    </section>
+
+    <div class="max-w-6xl mx-auto p-6 space-y-12">
+
+      <section>
+        <h2 class="text-3xl font-bold mb-6 text-gray-800">Khám Phá Thể Loại</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-5">
+          <a href="./books.html?category=van-hoc"
+            class="bg-white p-6 rounded-lg shadow-md flex flex-col items-center justify-center hover:shadow-lg hover:-translate-y-1 transition-all text-center">
+            <span class="text-5xl mb-3">📚</span>
+            <span class="text-lg font-semibold text-gray-800">Văn học</span>
+          </a>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="text-3xl font-bold mb-6 text-gray-800">Sách Nổi Bật</h2>
+        <div id="featured-book-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <p class="text-gray-500">Đang tải sách nổi bật...</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="bg-gray-800 text-gray-300 p-10 mt-12">
+  </footer>
+
+  <script>
+    // Hàm này chạy ngay khi trang được tải
+    document.addEventListener('DOMContentLoaded', function () {
+      checkLoginStatus(); // Chạy hàm check login cho navbar
+      loadFeaturedBooks(); // Chạy hàm tải sách nổi bật
+    });
+
+    /**
+     * HÀM SẠCH: Tải sách nổi bật (chỉ 1 lần)
+     */
+    /**
+* HÀM ĐÃ SỬA: Tải sách nổi bật
+* (Sửa lỗi: Backend trả về mảng [ ], không phải object { content: [ ] })
+*/
+    async function loadFeaturedBooks() {
+      const grid = document.getElementById('featured-book-grid');
+      if (!grid) return;
+
+      grid.innerHTML = '<p class="text-gray-500">Đang tải sách nổi bật...</p>';
+
+      try {
+        // 1. Gọi API qua Gateway (Service Broker)
+        const response = await fetch('http://localhost:8089/api/catalog/books/top?limit=5');
+
+        if (!response.ok) {
+          throw new Error('Không thể tải sách nổi bật');
+        }
+
+        // 2. SỬA LỖI CHÍNH LÀ Ở ĐÂY:
+        // Backend trả về một mảng [sach1, sach2], nên gán thẳng
+        const featuredBooks = await response.json();
+        // KHÔNG DÙNG: const featuredBooks = page.content; nữa
+
+        grid.innerHTML = ''; // Xóa "Đang tải..."
+
+        // 3. Đoạn này sẽ chạy đúng vì featuredBooks giờ là một mảng
+        if (!featuredBooks || featuredBooks.length === 0) {
+          grid.innerHTML = '<p class="text-gray-500">Không có sách nổi bật.</p>';
+          return;
+        }
+
+        // 4. Render sách (giữ nguyên)
+        featuredBooks.forEach(book => {
+          const bookArticle = document.createElement('article');
+          bookArticle.className = 'bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition';
+
+          // Dùng 'coverImageURL' cho nhất quán
+          const imageUrl = book.coverImageUrl || 'https://picsum.photos/seed/default/400/560';
+
+          bookArticle.innerHTML = `
+        <img src="${imageUrl}" alt="${book.title}" class="w-full h-56 object-cover" />
+        <div class="p-4">
+          <h3 class="font-semibold text-lg line-clamp-2">${book.title}</h3>
+          <p class="text-indigo-600 font-medium mt-2">${book.price.toLocaleString('vi-VN')}₫</p>
+          <div class="mt-4 flex items-center justify-between">
+            <a href="/front/detail?id=${book.bookId}"
+              class="px-3 py-1 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">
+              Xem chi tiết
+            </a>
+            <button onclick="addToCart(${book.bookId}, ${book.price})"
+              class="px-3 py-1 text-sm border rounded hover:bg-gray-100 transition">
+              Thêm vào giỏ
+            </button>
+          </div>
+        </div>
+      `;
+          grid.appendChild(bookArticle);
+        });
+
+      } catch (error) {
+        console.error('Lỗi tải sách nổi bật:', error);
+        if (grid) {
+          grid.innerHTML = '<p class="text-red-500">Lỗi khi tải sách.</p>';
+        }
+      }
+    }
+
+    // --- Navbar scripts are loaded from fragment ---
+
+    async function addToCart(bookId, price) {
+      const userId = sessionStorage.getItem('userId') || 1;
+      try {
+        const response = await fetch(`/api/cart/add?userId=${userId}&bookId=${bookId}&quantity=1`, {
+          method: 'POST'
+        });
+        if (response.ok) {
+          alert('Đã thêm vào giỏ hàng');
+        } else {
+          alert('Lỗi khi thêm vào giỏ hàng');
+        }
+      } catch (error) {
+        console.error('Lỗi thêm giỏ hàng:', error);
+        alert('Không thể thêm vào giỏ hàng');
+      }
+    }
+  </script>
+
+  <!-- Navbar scripts -->
+  <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+
+</body>
+
+</html>

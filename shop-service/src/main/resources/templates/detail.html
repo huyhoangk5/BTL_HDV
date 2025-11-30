@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chi tiết sách - FBook</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50">
+
+  <!-- Navbar -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+  <main class="max-w-6xl mx-auto p-6 min-h-screen">
+    <div class="bg-white shadow-lg rounded-lg overflow-hidden md:flex">
+
+      <div class="md:w-1/3">
+        <img id="book-cover" src="https://via.placeholder.com/400x600.png?text=Loading..." alt="Bìa sách"
+          class="w-full h-auto object-cover">
+      </div>
+
+      <div class="md:w-2/3 p-8 flex flex-col justify-between">
+        <div>
+          <h1 id="book-title" class="text-3xl font-bold text-gray-900 mb-2">
+            Đang tải tiêu đề...
+          </h1>
+
+          <p id="book-author" class="text-xl text-gray-600 mb-4">
+            Đang tải tác giả...
+          </p>
+
+          <p id="book-category" class="text-md text-gray-500 mb-4">
+            Đang tải thể loại...
+          </p>
+
+          <p id="book-rating" class="text-md text-yellow-500 font-semibold mb-4">
+            Đang tải đánh giá...
+          </p>
+
+          <div class="mb-6">
+            <span id="book-price" class="text-3xl font-bold text-indigo-600">
+              Đang tải giá...
+            </span>
+            <p id="book-stock" class="text-md text-green-600 font-medium mt-2">
+              Đang tải kho...
+            </p>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">Mô tả</h3>
+          <p id="book-description" class="text-gray-700 leading-relaxed">
+            Đang tải mô tả...
+          </p>
+        </div>
+
+        <div class="mt-8">
+          <button onclick="addToCart({bookId})"
+            class="py-3 px-6 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition duration-200">
+            Thêm vào giỏ hàng
+          </button>
+        </div>
+      </div>
+    </div>
+    </div>
+  </main>
+
+  <footer class="bg-gray-800 text-gray-300 p-10">
+    <div class="max-w-6xl mx-auto text-center">
+      <p>&copy; 2025 FBook. Đã đăng ký bản quyền.</p>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const urlParams = new URLSearchParams(window.location.search);
+      const bookId = urlParams.get('id');
+
+      if (!bookId) {
+        document.getElementById('book-title').textContent = 'Lỗi';
+        document.getElementById('book-description').textContent = 'Không tìm thấy ID sách. Vui lòng quay lại.';
+        return;
+      }
+      console.log(bookId)
+      loadBookDetails(bookId);
+    });
+
+    async function loadBookDetails(bookId) {
+
+      const apiUrl = `http://localhost:8089/api/catalog/book/${bookId}`;
+
+      const titleEl = document.getElementById('book-title');
+      const authorEl = document.getElementById('book-author');
+      const categoryEl = document.getElementById('book-category');
+      const ratingEl = document.getElementById('book-rating');
+      const priceEl = document.getElementById('book-price');
+      const stockEl = document.getElementById('book-stock');
+      const descriptionEl = document.getElementById('book-description');
+      const coverEl = document.getElementById('book-cover');
+
+      try {
+        const response = await fetch(apiUrl);
+        if (!response.ok) throw new Error('Không tìm thấy sách hoặc lỗi API');
+
+        const book = await response.json();
+
+        titleEl.textContent = book.title;
+        authorEl.textContent = `Tác giả: ${book.author || 'Không rõ'}`;
+        categoryEl.textContent = `Thể loại: ${book.category || 'Chưa phân loại'}`;
+        ratingEl.textContent = `Đánh giá: ${book.rating || 'Chưa có'} / 5 ⭐️`;
+        priceEl.textContent = `${book.price.toLocaleString('vi-VN')}₫`;
+
+        if (book.stock > 0) {
+          stockEl.textContent = `Còn hàng (còn ${book.stock} cuốn)`;
+          stockEl.className = "text-md text-green-600 font-medium mt-2";
+        } else {
+          stockEl.textContent = 'Hết hàng';
+          stockEl.className = "text-md text-red-600 font-medium mt-2";
+        }
+
+        descriptionEl.textContent = book.description || 'Không có mô tả cho cuốn sách này.';
+
+        // Đây là thuộc tính ảnh chuẩn (dùng cho 2 file kia)
+        coverEl.src = book.coverImageUrl || 'https://via.placeholder.com/400x600.png?text=No+Cover';
+        coverEl.alt = book.title;
+
+        // Gắn sự kiện thêm vào giỏ hàng (code này đúng)
+        const addBtn = document.querySelector('button[onclick^="addToCart"]');
+        addBtn.onclick = () => addToCart(book.bookId, book.price);
+
+      } catch (error) {
+        console.error('Lỗi khi tải chi tiết sách:', error);
+        titleEl.textContent = 'Lỗi';
+        descriptionEl.textContent = 'Không thể tải được chi tiết sách. Vui lòng thử lại sau.';
+        authorEl.style.display = 'none';
+        categoryEl.style.display = 'none';
+        ratingEl.style.display = 'none';
+        priceEl.style.display = 'none';
+        stockEl.style.display = 'none';
+      }
+    }
+
+    async function addToCart(bookId, price) {
+      const userId = sessionStorage.getItem('userId') || 1;
+      try {
+        // SỬA LỖI 1: Thêm &price=${price} vào URL
+        const response = await fetch(`http://localhost:8089/api/cart/add?userId=${userId}&bookId=${bookId}&quantity=1&price=${price}`, {
+          method: 'POST'
+        });
+        if (response.ok) {
+          alert('Đã thêm sách vào giỏ hàng');
+        } else {
+          alert('Lỗi khi thêm vào giỏ hàng');
+        }
+      } catch (error) {
+        console.error('Lỗi thêm giỏ hàng:', error);
+        alert('Không thể thêm vào giỏ hàng');
+      }
+    }
+  </script>
+
+  <!-- Navbar scripts -->
+  <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+
+</body>
+
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đơn Hàng - BookGift</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1>📚 BookGift</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">Trang chủ</a></li>
+                <li><a href="orders.html" class="nav-link active">Đơn hàng</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Orders Section -->
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">Đơn Hàng Của Bạn</h2>
+
+            <div class="filter-box">
+                <input type="number" id="userIdFilter" placeholder="Nhập User ID (mặc định: 1)" value="1">
+                <button onclick="loadOrders()" class="btn btn-primary">Xem đơn hàng</button>
+            </div>
+
+            <div id="ordersContainer" class="orders-container"></div>
+        </div>
+    </section>
+
+    <!-- Order Detail Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-overlay" onclick="closeDetail()"></div>
+        <div class="modal-container modal-large">
+            <div class="modal-header">
+                <h2>Chi tiết đơn hàng</h2>
+                <button class="modal-close" onclick="closeDetail()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="detailContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-overlay" onclick="closePayment()"></div>
+        <div class="modal-container modal-small">
+            <div class="modal-header">
+                <h2>Thanh toán</h2>
+                <button class="modal-close" onclick="closePayment()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="paymentContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+    <div id="loading" class="loading"></div>
+
+    <script src="orders.js"></script>
+</body>
+
+</html>

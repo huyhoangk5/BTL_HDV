@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xác nhận đơn hàng - FBook</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    main {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background-color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    #order-info {
+      background-color: #f9fafb;
+      padding: 16px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    #order-info ul {
+      margin-top: 8px;
+      padding-left: 20px;
+    }
+
+    button {
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: 500;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      opacity: 0.9;
+    }
+
+    #btn-pending {
+      background-color: #f59e0b;
+      color: white;
+    }
+
+    #btn-paid {
+      background-color: #10b981;
+      color: white;
+    }
+  </style>
+
+</head>
+
+<body class="bg-gray-50">
+
+  <!-- Navbar -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+  <main class="max-w-xl mx-auto bg-white p-6 rounded shadow mt-6">
+    <h1 class="text-2xl font-bold mb-4">Xác nhận đơn hàng</h1>
+    <div id="order-info" class="mb-6 text-gray-700">Đang tải đơn hàng...</div>
+
+    <div class="flex gap-4">
+      <button id="btn-pending" class="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600">
+        Chuyển sang PENDING
+      </button>
+      <button id="btn-paid" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+        Chuyển sang PAID
+      </button>
+    </div>
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderId = urlParams.get('orderId');
+
+    const orderInfoDiv = document.getElementById('order-info');
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!orderId) {
+        orderInfoDiv.textContent = "Không tìm thấy orderId trong URL.";
+        return;
+      }
+      loadOrder(orderId);
+    });
+
+    async function loadOrder(orderId) {
+      try {
+        const response = await fetch(`http://localhost:8089/api/orders/${orderId}`);
+        if (!response.ok) throw new Error("Không thể tải đơn hàng");
+        const order = await response.json();
+
+        let itemsHtml = "";
+        order.items.forEach(item => {
+          itemsHtml += `
+            <li>${item.title || 'Sách'} - SL: ${item.quantity} - 
+                Giá: ${item.price.toLocaleString('vi-VN')}₫</li>`;
+        });
+
+        orderInfoDiv.innerHTML = `
+          <p><strong>Mã đơn hàng:</strong> #${order.orderId}</p>
+          <p><strong>Trạng thái hiện tại:</strong> ${order.status}</p>
+          <p><strong>Tổng tiền:</strong> ${order.totalAmount.toLocaleString('vi-VN')}₫</p>
+          <p><strong>Sản phẩm:</strong></p>
+          <ul class="list-disc pl-6">${itemsHtml}</ul>
+        `;
+      } catch (error) {
+        console.error(error);
+        orderInfoDiv.textContent = "Lỗi khi tải đơn hàng.";
+      }
+    }
+
+    document.getElementById('btn-pending').addEventListener('click', async () => {
+      try {
+        const response = await fetch(`http://localhost:8089/api/orders/${orderId}/pending`, { method: 'POST' });
+        if (!response.ok) throw new Error("Không thể chuyển trạng thái");
+        alert("Đơn hàng đã chuyển sang PENDING");
+        loadOrder(orderId);
+      } catch (error) {
+        alert("Lỗi khi chuyển trạng thái PENDING");
+      }
+    });
+
+    document.getElementById('btn-paid').addEventListener('click', async () => {
+      try {
+        const response = await fetch(`http://localhost:8089/api/orders/${orderId}/pay`, { method: 'POST' });
+        if (!response.ok) throw new Error("Không thể thanh toán");
+        alert("Đơn hàng đã chuyển sang PAID");
+        loadOrder(orderId);
+      } catch (error) {
+        alert("Lỗi khi chuyển trạng thái PAID");
+      }
+    });
+  </script>
+
+  <!-- Navbar scripts -->
+  <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+
+</body>
+
+</html>

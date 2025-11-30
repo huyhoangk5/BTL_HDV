@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Đơn Hàng - Admin</title>
+    <link rel="stylesheet" href="/css/admin-styles.css">
+    <style>
+        .toolbar {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-box,
+        .filter-box {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-box input,
+        .filter-box select {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .search-box input:focus,
+        .filter-box select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .pagination button {
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination span {
+            padding: 10px 20px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .detail-section {
+            margin-bottom: 30px;
+        }
+
+        .detail-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .detail-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .detail-item label {
+            font-weight: 600;
+            color: #495057;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-item span {
+            color: #212529;
+            font-size: 15px;
+        }
+
+        .items-table {
+            width: 100%;
+            margin-top: 15px;
+            border-collapse: collapse;
+        }
+
+        .items-table th {
+            background: #f8f9fa;
+            color: #495057;
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .items-table td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 3% auto;
+            padding: 0;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 900px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            padding: 20px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5em;
+        }
+
+        .modal-body {
+            padding: 30px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: white;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            line-height: 32px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #f8f9fa;
+            transform: rotate(90deg);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 Bookstore Admin</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item active">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="/books-page" class="nav-item">
+                    <span class="nav-icon">📖</span>
+                    <span class="nav-text">Quản Lý Sách</span>
+                </a>
+                <a href="/order" class="nav-item">
+                    <span class="nav-icon">🛒</span>
+                    <span class="nav-text">Đơn Hàng</span>
+                </a>
+                <a href="/user" class="nav-item">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">Người Dùng</span>
+                </a>
+                <a href="/membership" class="nav-item">
+                    <span class="nav-icon">💎</span>
+                    <span class="nav-text">Membership</span>
+                </a>
+                <a href="/giftPackage" class="nav-item">
+                    <span class="nav-icon">🎁</span>
+                    <span class="nav-text">Gói Quà</span>
+                </a>
+                <a href="/orderGift" class="nav-item">
+                    <span class="nav-icon">🎀</span>
+                    <span class="nav-text">Đơn Quà Tặng</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h1>🛒 Quản Lý Đơn Hàng</h1>
+                <p>Theo dõi và quản lý tất cả đơn hàng trong hệ thống</p>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-box">
+                    <input type="text" id="searchUser" placeholder="🔍 Tìm theo tên người dùng...">
+                </div>
+                <div class="filter-box">
+                    <select id="filterStatus">
+                        <option value="">📋 Tất cả trạng thái</option>
+                        <option value="PENDING">⏳ Chờ xác nhận</option>
+                        <option value="CONFIRMED">✅ Đã xác nhận</option>
+                        <option value="PROCESSING">⚙️ Đang xử lý</option>
+                        <option value="SHIPPING">🚚 Đang giao hàng</option>
+                        <option value="DELIVERED">📦 Đã giao hàng</option>
+                        <option value="CANCELLED">❌ Đã hủy</option>
+                        <option value="REFUNDED">💰 Đã hoàn tiền</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="loadOrders()">🔄 Làm mới</button>
+            </div>
+
+            <div id="alertContainer"></div>
+            <div id="loadingState" class="loading" style="display: none;">
+                <div>⏳ Đang tải dữ liệu...</div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã Đơn</th>
+                            <th>Khách Hàng</th>
+                            <th>Ngày Đặt</th>
+                            <th>Trạng Thái</th>
+                            <th>Tổng Tiền</th>
+                            <th>Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody">
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                <div>Không có dữ liệu</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination">
+                <button id="prevBtn" onclick="previousPage()">◀ Trang trước</button>
+                <span id="pageInfo">Trang 1</span>
+                <button id="nextBtn" onclick="nextPage()">Trang sau ▶</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Chi tiết đơn hàng -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📋 Chi tiết đơn hàng</h2>
+                <button class="close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8086/admin/orders';
+        let currentPage = 0;
+        let totalPages = 0;
+        let currentFilters = { status: '', userName: '' };
+
+        // Load orders on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadOrders();
+
+            // Event listeners
+            document.getElementById('searchUser').addEventListener('input', debounce(() => {
+                currentFilters.userName = document.getElementById('searchUser').value;
+                currentPage = 0;
+                loadOrders();
+            }, 500));
+
+            document.getElementById('filterStatus').addEventListener('change', () => {
+                currentFilters.status = document.getElementById('filterStatus').value;
+                currentPage = 0;
+                loadOrders();
+            });
+        });
+
+        // Debounce function
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Load orders
+        async function loadOrders() {
+            showLoading(true);
+
+            try {
+                let url = `${API_BASE}?page=${currentPage}&size=10`;
+                if (currentFilters.status) url += `&status=${currentFilters.status}`;
+                if (currentFilters.userName) url += `&userName=${currentFilters.userName}`;
+
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to fetch orders');
+
+                const data = await response.json();
+                displayOrders(data.content);
+                updatePagination(data);
+            } catch (error) {
+                showAlert('Lỗi khi tải đơn hàng: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display orders in table
+        function displayOrders(orders) {
+            const tbody = document.getElementById('ordersTableBody');
+
+            if (orders.length === 0) {
+                tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="empty-state">
+                        <div>🔭 Không tìm thấy đơn hàng nào</div>
+                    </td>
+                </tr>
+            `;
+                return;
+            }
+
+            tbody.innerHTML = orders.map(order => `
+            <tr>
+                <td><strong>#${order.orderId}</strong></td>
+                <td>
+                    <div><strong>${order.userFullName || 'N/A'}</strong></div>
+                    <div style="font-size: 12px; color: #6c757d;">${order.userName}</div>
+                </td>
+                <td>${formatDate(order.orderDate)}</td>
+                <td><span class="status-badge status-${order.status.toLowerCase()}">${getStatusText(order.status)}</span></td>
+                <td><strong>${formatCurrency(order.totalAmount)}</strong></td>
+                <td>
+                    <button class="btn btn-sm btn-primary" onclick="viewOrderDetail(${order.orderId})">
+                        👁️ Chi tiết
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+        }
+
+        // View order detail
+        async function viewOrderDetail(orderId) {
+            try {
+                const response = await fetch(`${API_BASE}/${orderId}`);
+                if (!response.ok) throw new Error('Failed to fetch order detail');
+
+                const order = await response.json();
+                console.log('Order data:', order); // Debug log
+                displayOrderDetail(order);
+                document.getElementById('orderModal').style.display = 'block';
+            } catch (error) {
+                showAlert('Lỗi khi tải chi tiết đơn hàng: ' + error.message, 'error');
+            }
+        }
+
+        // Display order detail in modal
+        function displayOrderDetail(order) {
+            const modalBody = document.getElementById('modalBody');
+            
+            // Build items table HTML if items exist
+            let itemsHTML = '';
+            if (order.items && order.items.length > 0) {
+                itemsHTML = `
+                <div class="detail-section">
+                    <h3>📚 Danh sách sản phẩm</h3>
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th style="text-align: center;">Số lượng</th>
+                                <th style="text-align: right;">Đơn giá</th>
+                                <th style="text-align: right;">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${order.items.map(item => `
+                                <tr>
+                                    <td><strong>${item.bookTitle || 'N/A'}</strong></td>
+                                    <td style="text-align: center;">${item.quantity}</td>
+                                    <td style="text-align: right;">${formatCurrency(item.price)}</td>
+                                    <td style="text-align: right;"><strong>${formatCurrency(item.price * item.quantity)}</strong></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+            }
+            
+            modalBody.innerHTML = `
+                <div class="detail-section">
+                    <h3>📦 Thông tin đơn hàng</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <label>Mã đơn hàng</label>
+                            <span>#${order.orderId}</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Ngày đặt</label>
+                            <span>${formatDate(order.orderDate)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Trạng thái</label>
+                            <span class="status-badge status-${order.status.toLowerCase()}">${getStatusText(order.status)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Tổng tiền</label>
+                            <span style="font-size: 18px; color: #28a745; font-weight: bold;">${formatCurrency(order.totalAmount)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>👤 Thông tin khách hàng</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <label>Tên đăng nhập</label>
+                            <span>${order.userName || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Email</label>
+                            <span>${order.userEmail || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Số điện thoại</label>
+                            <span>${order.userPhone || 'N/A'}</span>
+                        </div>
+                    </div>
+                </div>
+
+                ${itemsHTML}
+            `;
+        }
+
+        // Helper functions
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('vi-VN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND'
+            }).format(amount);
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'PENDING': 'Chờ xác nhận',
+                'CONFIRMED': 'Đã xác nhận',
+                'PROCESSING': 'Đang xử lý',
+                'SHIPPING': 'Đang giao hàng',
+                'DELIVERED': 'Đã giao hàng',
+                'CANCELLED': 'Đã hủy',
+                'REFUNDED': 'Đã hoàn tiền'
+            };
+            return statusMap[status] || status;
+        }
+
+        function updatePagination(data) {
+            totalPages = data.totalPages;
+            document.getElementById('pageInfo').textContent = `Trang ${currentPage + 1} / ${totalPages}`;
+            document.getElementById('prevBtn').disabled = currentPage === 0;
+            document.getElementById('nextBtn').disabled = currentPage >= totalPages - 1;
+        }
+
+        function previousPage() {
+            if (currentPage > 0) {
+                currentPage--;
+                loadOrders();
+            }
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages - 1) {
+                currentPage++;
+                loadOrders();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('orderModal').style.display = 'none';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingState').style.display = show ? 'block' : 'none';
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+
+            alertContainer.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function (event) {
+            const modal = document.getElementById('orderModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+
+</html>

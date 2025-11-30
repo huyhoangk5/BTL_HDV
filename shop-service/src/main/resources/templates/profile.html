@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trang cá nhân - FBook</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50">
+
+  <!-- Navbar -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+  <main class="max-w-6xl mx-auto p-6">
+    <h1 class="text-3xl font-bold mb-6 text-gray-800">Trang Cá Nhân</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+      <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-md self-start">
+        <div class="flex flex-col items-center">
+          <div
+            class="w-24 h-24 bg-indigo-600 text-white rounded-full flex items-center justify-center text-5xl font-bold mb-4">
+            K
+          </div>
+          <h2 class="text-2xl font-semibold text-gray-800">Khách Hàng A</h2>
+          <p class="text-gray-500">Khách hàng</p>
+          <p class="text-gray-600 mt-2">ID: KH001</p>
+          <button
+            class="mt-4 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg text-sm font-medium hover:bg-indigo-200">
+            Chỉnh sửa thông tin
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-2xl font-semibold mb-4 text-gray-700">Lịch Sử Đơn Hàng</h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full table-auto">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="p-3 text-left text-sm font-semibold text-gray-600">Mã Đơn</th>
+                <th class="p-3 text-left text-sm font-semibold text-gray-600">Ngày Đặt</th>
+                <th class="p-3 text-left text-sm font-semibold text-gray-600">Tổng Tiền</th>
+                <th class="p-3 text-left text-sm font-semibold text-gray-600">Trạng Thái</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+
+              <tr class="hover:bg-gray-50">
+                <td class="p-3 text-gray-800 font-medium">#1023</td>
+                <td class="p-3 text-gray-800">2025-10-30</td>
+                <td class="p-3 text-gray-800">120.000₫</td>
+                <td class="p-3">
+                  <span class="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                    Paid
+                  </span>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-gray-50">
+                <td class="p-3 text-gray-800 font-medium">#1015</td>
+                <td class="p-3 text-gray-800">2025-10-15</td>
+                <td class="p-3 text-gray-800">90.000₫</td>
+                <td class="p-3">
+                  <span class="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                    Shipped
+                  </span>
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="bg-gray-800 text-gray-300 p-10 mt-12">
+    <div class="max-w-6xl mx-auto text-center">
+      <p>&copy; 2025 FBook. Đã đăng ký bản quyền.</p>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Hàm JS này mô phỏng lại logic của 'getStatusBadge' [cite: 63-64]
+      function getStatusBadgeClass(status) {
+        switch (status) {
+          case 'Paid': return 'bg-green-100 text-green-700';
+          case 'Pending': return 'bg-yellow-100 text-yellow-700';
+          case 'Shipped': return 'bg-blue-100 text-blue-700';
+          default: return 'bg-gray-100 text-gray-700';
+        }
+      }
+
+      async function fetchOrders(userId) {
+        const orderTableBody = document.getElementById('order-history-body');
+
+        try {
+          // GỌI API SPRING BOOT (hoặc Express)
+          const response = await fetch(`http://localhost:8080/api/orders/user/${userId}`);
+          if (!response.ok) throw new Error('Không thể tải đơn hàng');
+
+          const orders = await response.json(); // Giả sử API trả về mảng đơn hàng
+
+          // Xóa thông báo "Đang tải"
+          orderTableBody.innerHTML = '';
+
+          // Vẽ lại bảng
+          orders.forEach(order => {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50';
+
+            // Lấy class cho status [cite: 74]
+            const badgeClass = getStatusBadgeClass(order.status);
+
+            row.innerHTML = `
+              <td class="p-3 text-gray-800 font-medium">#${order.id}</td>
+              <td class="p-3 text-gray-800">${new Date(order.date).toLocaleDateString('vi-VN')}</td>
+              <td class="p-3 text-gray-800">${order.total.toLocaleString('vi-VN')}₫</td>
+              <td class="p-3">
+                <span class="px-2 py-1 rounded-full text-xs font-medium ${badgeClass}">
+                  ${order.status}
+                </span>
+              </td>
+            `;
+            orderTableBody.appendChild(row);
+          });
+
+        } catch (error) {
+          console.error(error);
+          orderTableBody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-red-500">Lỗi khi tải đơn hàng.</td></tr>`;
+        }
+      }
+
+      // Giả sử lấy đơn hàng cho user '1'
+      fetchOrders(1);
+    });
+  </script>
+
+  <!-- Navbar scripts -->
+  <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+
+</body>
+
+</html>

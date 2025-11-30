@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Gift Package - Admin</title>
+    <link rel="stylesheet" href="/css/admin-styles.css">
+    <style>
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .form-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .form-section h2 {
+            color: #667eea;
+            margin-bottom: 25px;
+            font-size: 1.4em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-box {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 45px 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .img-preview {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn-group button {
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 Bookstore Admin</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item active">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="/books-page" class="nav-item">
+                    <span class="nav-icon">📖</span>
+                    <span class="nav-text">Quản Lý Sách</span>
+                </a>
+                <a href="/order" class="nav-item">
+                    <span class="nav-icon">🛒</span>
+                    <span class="nav-text">Đơn Hàng</span>
+                </a>
+                <a href="/user" class="nav-item">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">Người Dùng</span>
+                </a>
+                <a href="/membership" class="nav-item">
+                    <span class="nav-icon">💎</span>
+                    <span class="nav-text">Membership</span>
+                </a>
+                <a href="/giftPackage" class="nav-item">
+                    <span class="nav-icon">🎁</span>
+                    <span class="nav-text">Gói Quà</span>
+                </a>
+                <a href="/orderGift" class="nav-item">
+                    <span class="nav-icon">🎀</span>
+                    <span class="nav-text">Đơn Quà Tặng</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h1>🎁 Quản Lý Gift Package</h1>
+                <p>Hệ thống quản lý gói quà tặng</p>
+            </div>
+
+            <div id="alertBox" class="alert"></div>
+
+            <div class="main-grid">
+                <!-- Form Section -->
+                <div class="form-section">
+                    <h2 id="formTitle">➕ Thêm Gói Quà Mới</h2>
+                    <form id="giftPackageForm">
+                        <input type="hidden" id="giftPackageId">
+
+                        <div class="form-group">
+                            <label for="packageName">Tên Gói Quà *</label>
+                            <input type="text" id="packageName" required placeholder="Nhập tên gói quà...">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="packageFee">Giá Gói (VNĐ) *</label>
+                            <input type="number" id="packageFee" step="0.01" required placeholder="0.00">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Mô Tả</label>
+                            <textarea id="description" placeholder="Nhập mô tả gói quà..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="paperType">Loại Giấy Gói</label>
+                            <input type="text" id="paperType" placeholder="VD: Giấy lụa cao cấp">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="giftBox">Loại Hộp Quà</label>
+                            <input type="text" id="giftBox" placeholder="VD: Hộp gỗ sồi">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="greetingCard">Thiệp Chúc Mừng</label>
+                            <input type="text" id="greetingCard" placeholder="VD: Thiệp 3D đặc biệt">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="imageurl">URL Hình Ảnh</label>
+                            <input type="url" id="imageurl" placeholder="https://example.com/image.jpg">
+                        </div>
+
+                        <div class="btn-group">
+                            <button type="submit" class="btn btn-primary" id="submitBtn">Thêm Mới</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetForm()">Hủy Bỏ</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table Section -->
+                <div>
+                    <h2 style="color: #667eea; margin-bottom: 20px; font-size: 1.5em;">📋 Danh Sách Gói Quà</h2>
+
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="🔍 Tìm kiếm theo tên gói quà...">
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Hình Ảnh</th>
+                                    <th>Tên Gói</th>
+                                    <th>Giá (VNĐ)</th>
+                                    <th>Loại Giấy</th>
+                                    <th>Hộp Quà</th>
+                                    <th>Thao Tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr>
+                                    <td colspan="7" class="loading">Đang tải dữ liệu...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8086/admin/gift-packages';
+        let allGiftPackages = [];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            loadGiftPackages();
+            setupSearchFilter();
+        });
+
+        async function loadGiftPackages() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Lỗi khi tải dữ liệu');
+
+                allGiftPackages = await response.json();
+                displayGiftPackages(allGiftPackages);
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('Lỗi khi tải dữ liệu: ' + error.message, 'error');
+                document.getElementById('tableBody').innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty-state">
+                        <div>❌ Không thể tải dữ liệu</div>
+                    </td>
+                </tr>
+            `;
+            }
+        }
+
+        function displayGiftPackages(packages) {
+            const tbody = document.getElementById('tableBody');
+
+            if (packages.length === 0) {
+                tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty-state">
+                        <div>📦 Chưa có gói quà nào</div>
+                    </td>
+                </tr>
+            `;
+                return;
+            }
+
+            tbody.innerHTML = packages.map(pkg => `
+            <tr>
+                <td>${pkg.giftPackageid}</td>
+                <td>
+                    <img src="${pkg.imageurl || 'https://via.placeholder.com/60'}"
+                         alt="${pkg.packageName}"
+                         class="img-preview"
+                         onerror="this.src='https://via.placeholder.com/60'">
+                </td>
+                <td><strong>${pkg.packageName}</strong></td>
+                <td>${formatCurrency(pkg.packageFee)}</td>
+                <td>${pkg.paperType || '-'}</td>
+                <td>${pkg.giftBox || '-'}</td>
+                <td>
+                    <button class="btn btn-primary btn-sm" onclick="editGiftPackage(${pkg.giftPackageid})">✏️ Sửa</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteGiftPackage(${pkg.giftPackageid})">🗑️ Xóa</button>
+                </td>
+            </tr>
+        `).join('');
+        }
+
+        document.getElementById('giftPackageForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const id = document.getElementById('giftPackageId').value;
+            const formData = {
+                packageName: document.getElementById('packageName').value,
+                packageFee: parseFloat(document.getElementById('packageFee').value),
+                description: document.getElementById('description').value,
+                paperType: document.getElementById('paperType').value,
+                giftBox: document.getElementById('giftBox').value,
+                greetingCard: document.getElementById('greetingCard').value,
+                imageurl: document.getElementById('imageurl').value
+            };
+
+            try {
+                let response;
+                if (id) {
+                    response = await fetch(`${API_URL}/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(formData)
+                    });
+                } else {
+                    response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(formData)
+                    });
+                }
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Có lỗi xảy ra');
+                }
+
+                showAlert(id ? 'Cập nhật thành công! ✅' : 'Thêm mới thành công! ✅', 'success');
+                resetForm();
+                loadGiftPackages();
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('Lỗi: ' + error.message, 'error');
+            }
+        });
+
+        async function editGiftPackage(id) {
+            try {
+                const response = await fetch(`${API_URL}/${id}`);
+                if (!response.ok) throw new Error('Không tìm thấy gói quà');
+
+                const pkg = await response.json();
+
+                document.getElementById('giftPackageId').value = pkg.giftPackageid;
+                document.getElementById('packageName').value = pkg.packageName;
+                document.getElementById('packageFee').value = pkg.packageFee;
+                document.getElementById('description').value = pkg.description || '';
+                document.getElementById('paperType').value = pkg.paperType || '';
+                document.getElementById('giftBox').value = pkg.giftBox || '';
+                document.getElementById('greetingCard').value = pkg.greetingCard || '';
+                document.getElementById('imageurl').value = pkg.imageurl || '';
+
+                document.getElementById('formTitle').textContent = '✏️ Cập Nhật Gói Quà';
+                document.getElementById('submitBtn').textContent = 'Cập Nhật';
+
+                document.querySelector('.form-section').scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('Lỗi: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteGiftPackage(id) {
+            if (!confirm('Bạn có chắc chắn muốn xóa gói quà này?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Không thể xóa gói quà');
+
+                showAlert('Xóa thành công! 🗑️', 'success');
+                loadGiftPackages();
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('Lỗi: ' + error.message, 'error');
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('giftPackageForm').reset();
+            document.getElementById('giftPackageId').value = '';
+            document.getElementById('formTitle').textContent = '➕ Thêm Gói Quà Mới';
+            document.getElementById('submitBtn').textContent = 'Thêm Mới';
+        }
+
+        function setupSearchFilter() {
+            document.getElementById('searchInput').addEventListener('input', function (e) {
+                const searchTerm = e.target.value.toLowerCase();
+                const filtered = allGiftPackages.filter(pkg =>
+                    pkg.packageName.toLowerCase().includes(searchTerm)
+                );
+                displayGiftPackages(filtered);
+            });
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.textContent = message;
+            alertBox.className = `alert alert-${type}`;
+            alertBox.style.display = 'block';
+
+            setTimeout(() => {
+                alertBox.style.display = 'none';
+            }, 3000);
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND'
+            }).format(amount);
+        }
+    </script>
+</body>
+
+</html>

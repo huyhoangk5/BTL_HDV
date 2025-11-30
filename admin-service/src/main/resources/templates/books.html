@@ -1,0 +1,273 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="vi">-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <meta name="viewport" content="width=device-width, initial-scale=1.0">-->
+<!--    <title>Quản Lý Sách - Admin</title>-->
+<!--    <link rel="stylesheet" href="/css/admin-styles.css">-->
+<!--</head>-->
+<!--<body>-->
+<!--<div class="admin-layout">-->
+<!--    &lt;!&ndash; Sidebar &ndash;&gt;-->
+<!--    <aside class="sidebar">-->
+<!--        <div class="sidebar-header">-->
+<!--            <h2>📚 Bookstore Admin</h2>-->
+<!--        </div>-->
+<!--        <nav class="sidebar-nav">-->
+<!--            <a href="/" class="nav-item active">-->
+<!--                <span class="nav-icon">📊</span>-->
+<!--                <span class="nav-text">Dashboard</span>-->
+<!--            </a>-->
+<!--            <a href="/books-page" class="nav-item">-->
+<!--                <span class="nav-icon">📖</span>-->
+<!--                <span class="nav-text">Quản Lý Sách</span>-->
+<!--            </a>-->
+<!--            <a href="/order" class="nav-item">-->
+<!--                <span class="nav-icon">🛒</span>-->
+<!--                <span class="nav-text">Đơn Hàng</span>-->
+<!--            </a>-->
+<!--            <a href="/user" class="nav-item">-->
+<!--                <span class="nav-icon">👥</span>-->
+<!--                <span class="nav-text">Người Dùng</span>-->
+<!--            </a>-->
+<!--            <a href="/membership" class="nav-item">-->
+<!--                <span class="nav-icon">💎</span>-->
+<!--                <span class="nav-text">Membership</span>-->
+<!--            </a>-->
+<!--            <a href="/giftPackage" class="nav-item">-->
+<!--                <span class="nav-icon">🎁</span>-->
+<!--                <span class="nav-text">Gói Quà</span>-->
+<!--            </a>-->
+<!--            <a href="/orderGift" class="nav-item">-->
+<!--                <span class="nav-icon">🎀</span>-->
+<!--                <span class="nav-text">Đơn Quà Tặng</span>-->
+<!--            </a>-->
+<!--        </nav>-->
+<!--    </aside>-->
+
+<!--    &lt;!&ndash; Main Content &ndash;&gt;-->
+<!--    <main class="main-content">-->
+<!--        <div class="content-header">-->
+<!--            <h1>📖 Quản Lý Sách</h1>-->
+<!--            <p>Quản lý danh mục sách trong hệ thống</p>-->
+<!--        </div>-->
+
+<!--        <div style="margin-bottom: 20px;">-->
+<!--            <a href="/books-page/new" class="btn btn-primary">➕ Thêm Sách Mới</a>-->
+<!--        </div>-->
+
+<!--        <div class="table-container">-->
+<!--            <table>-->
+<!--                <thead>-->
+<!--                <tr>-->
+<!--                    <th>ID</th>-->
+<!--                    <th>Tiêu Đề</th>-->
+<!--                    <th>Tác Giả</th>-->
+<!--                    <th>Thể Loại</th>-->
+<!--                    <th>Giá</th>-->
+<!--                    <th>Tồn Kho</th>-->
+<!--                    <th>Đánh Giá</th>-->
+<!--                    <th>Thao Tác</th>-->
+<!--                </tr>-->
+<!--                </thead>-->
+<!--                <tbody id="booksTableBody">-->
+<!--                <tr>-->
+<!--                    <td colspan="8" class="loading">Đang tải dữ liệu...</td>-->
+<!--                </tr>-->
+<!--                </tbody>-->
+<!--            </table>-->
+<!--        </div>-->
+<!--    </main>-->
+<!--</div>-->
+
+<!--<script>-->
+<!--    const API_URL = 'http://localhost:1000/books-page';-->
+
+<!--    async function loadBooks() {-->
+<!--        try {-->
+<!--            const response = await fetch(API_URL);-->
+<!--            if (!response.ok) throw new Error('Lỗi khi tải dữ liệu');-->
+
+<!--            const books = await response.json();-->
+<!--            displayBooks(books);-->
+<!--        } catch (error) {-->
+<!--            console.error('Error:', error);-->
+<!--            document.getElementById('booksTableBody').innerHTML = `-->
+<!--                <tr>-->
+<!--                    <td colspan="8" class="empty-state">❌ Không thể tải dữ liệu</td>-->
+<!--                </tr>-->
+<!--            `;-->
+<!--        }-->
+<!--    }-->
+
+<!--    function displayBooks(books) {-->
+<!--        const tbody = document.getElementById('booksTableBody');-->
+
+<!--        if (books.length === 0) {-->
+<!--            tbody.innerHTML = `-->
+<!--                <tr>-->
+<!--                    <td colspan="8" class="empty-state">📦 Chưa có sách nào</td>-->
+<!--                </tr>-->
+<!--            `;-->
+<!--            return;-->
+<!--        }-->
+
+<!--        tbody.innerHTML = books.map(book => `-->
+<!--            <tr>-->
+<!--                <td><strong>#${book.bookId}</strong></td>-->
+<!--                <td>${book.title}</td>-->
+<!--                <td>${book.author}</td>-->
+<!--                <td>${book.category || '-'}</td>-->
+<!--                <td>${formatCurrency(book.price)}</td>-->
+<!--                <td>${book.stock}</td>-->
+<!--                <td>⭐ ${book.rating || 'N/A'}</td>-->
+<!--                <td>-->
+<!--                    <a href="book-form.html?id=${book.bookId}" class="btn btn-primary btn-sm">✏️ Sửa</a>-->
+<!--                    <button class="btn btn-danger btn-sm" onclick="deleteBook(${book.bookId})">🗑️ Xóa</button>-->
+<!--                </td>-->
+<!--            </tr>-->
+<!--        `).join('');-->
+<!--    }-->
+
+<!--    async function deleteBook(id) {-->
+<!--        if (!confirm('Bạn có chắc chắn muốn xóa sách này?')) return;-->
+
+<!--        try {-->
+<!--            const response = await fetch(`${API_URL}/delete/${id}`, {-->
+<!--                method: 'GET'-->
+<!--            });-->
+
+<!--            if (response.ok) {-->
+<!--                alert('✅ Xóa thành công!');-->
+<!--                loadBooks();-->
+<!--            } else {-->
+<!--                alert('❌ Không thể xóa sách!');-->
+<!--            }-->
+<!--        } catch (error) {-->
+<!--            console.error('Error:', error);-->
+<!--            alert('❌ Lỗi kết nối!');-->
+<!--        }-->
+<!--    }-->
+
+<!--    function formatCurrency(amount) {-->
+<!--        if (!amount) return '0đ';-->
+<!--        return new Intl.NumberFormat('vi-VN', {-->
+<!--            style: 'currency',-->
+<!--            currency: 'VND'-->
+<!--        }).format(amount);-->
+<!--    }-->
+
+<!--    document.addEventListener('DOMContentLoaded', loadBooks);-->
+<!--</script>-->
+<!--</body>-->
+<!--</html>-->
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Sách - Admin</title>
+    <link rel="stylesheet" href="/css/admin-styles.css">
+</head>
+<body>
+<div class="admin-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>📚 Bookstore Admin</h2>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/" class="nav-item active">
+                <span class="nav-icon">📊</span>
+                <span class="nav-text">Dashboard</span>
+            </a>
+            <a href="/books-page" class="nav-item">
+                <span class="nav-icon">📖</span>
+                <span class="nav-text">Quản Lý Sách</span>
+            </a>
+            <a href="/order" class="nav-item">
+                <span class="nav-icon">🛒</span>
+                <span class="nav-text">Đơn Hàng</span>
+            </a>
+            <a href="/user" class="nav-item">
+                <span class="nav-icon">👥</span>
+                <span class="nav-text">Người Dùng</span>
+            </a>
+            <a href="/membership" class="nav-item">
+                <span class="nav-icon">💎</span>
+                <span class="nav-text">Membership</span>
+            </a>
+            <a href="/giftPackage" class="nav-item">
+                <span class="nav-icon">🎁</span>
+                <span class="nav-text">Gói Quà</span>
+            </a>
+            <a href="/orderGift" class="nav-item">
+                <span class="nav-icon">🎀</span>
+                <span class="nav-text">Đơn Quà Tặng</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="content-header">
+            <h1>📖 Quản Lý Sách</h1>
+            <p>Quản lý danh mục sách trong hệ thống</p>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <a th:href="@{books-page/new}" class="btn btn-primary">➕ Thêm Sách Mới</a>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tiêu Đề</th>
+                    <th>Tác Giả</th>
+                    <th>Thể Loại</th>
+                    <th>Giá</th>
+                    <th>Tồn Kho</th>
+                    <th>Đánh Giá</th>
+                    <th>Thao Tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Hiển thị khi không có dữ liệu -->
+                <tr th:if="${books == null or books.isEmpty()}">
+                    <td colspan="8" class="empty-state">📦 Chưa có sách nào</td>
+                </tr>
+
+                <!-- Hiển thị danh sách sách -->
+                <tr th:each="book : ${books}">
+                    <td><strong th:text="'#' + ${book.bookId}"></strong></td>
+                    <td th:text="${book.title}">Tên sách</td>
+                    <td th:text="${book.author}">Tác giả</td>
+                    <td th:text="${book.category != null ? book.category : '-'}">Thể loại</td>
+                    <td>
+                        <span th:text="${#numbers.formatDecimal(book.price, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                    </td>
+                    <td th:text="${book.stock}">0</td>
+                    <td>
+                        <span th:text="'⭐ ' + ${book.rating != null ? book.rating : 'N/A'}"></span>
+                    </td>
+                    <td>
+                        <a th:href="@{books-page/edit/{id}(id=${book.bookId})}"
+                           class="btn btn-primary btn-sm">✏️ Sửa</a>
+                        <a th:href="@{books-page/delete/{id}(id=${book.bookId})}"
+                           class="btn btn-danger btn-sm"
+                           onclick="return confirm('Bạn có chắc chắn muốn xóa sách này?')">🗑️ Xóa</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<!-- XÓA HẾT PHẦN SCRIPT CŨ! Không cần nữa -->
+
+</body>
+</html>

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đơn Quà Tặng - FBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-purple-400 via-pink-400 to-purple-500 min-h-screen">
+
+    <!-- Navbar -->
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+    <div class="max-w-4xl mx-auto p-6">
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h1 class="text-3xl font-bold text-purple-600 mb-4">🎁 Đơn Quà Tặng Của Tôi</h1>
+
+            <div class="mb-4">
+                <input type="number" id="searchOrderId" placeholder="Tìm theo số đơn hàng..."
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500">
+            </div>
+        </div>
+
+        <div id="orders-container" class="space-y-4">
+            <p class="text-white text-center">Đang tải đơn hàng...</p>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-3xl max-w-2xl w-full mx-4 overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-6 flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-white">Thanh toán</h2>
+                <button onclick="closePaymentModal()"
+                    class="text-white hover:bg-white hover:bg-opacity-20 rounded-full p-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-8 space-y-4">
+                <div onclick="selectPaymentMethod('VNPAY')"
+                    class="border-2 border-gray-200 rounded-2xl p-6 cursor-pointer hover:border-purple-500 hover:bg-purple-50 transition">
+                    <div class="flex items-center gap-4">
+                        <div class="text-4xl">💳</div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800">VNPay QR Code</h3>
+                            <p class="text-gray-600">Quét mã QR để thanh toán</p>
+                        </div>
+                    </div>
+                </div>
+                <div onclick="selectPaymentMethod('COD')"
+                    class="border-2 border-gray-200 rounded-2xl p-6 cursor-pointer hover:border-purple-500 hover:bg-purple-50 transition">
+                    <div class="flex items-center gap-4">
+                        <div class="text-4xl">💵</div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800">COD</h3>
+                            <p class="text-gray-600">Thanh toán khi nhận hàng</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allOrders = [];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('=== PAGE LOADED ===');
+            console.log('Container element:', document.getElementById('orders-container'));
+            checkLoginStatus();
+
+            // Kiểm tra payment callback từ VNPay
+            const urlParams = new URLSearchParams(window.location.search);
+            const paymentStatus = urlParams.get('payment');
+            const orderId = urlParams.get('orderId');
+
+            if (paymentStatus === 'success' && orderId) {
+                alert('✅ Thanh toán thành công cho đơn hàng #' + orderId);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            } else if (paymentStatus === 'failed') {
+                alert('❌ Thanh toán thất bại!');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
+            loadOrders();
+
+            document.getElementById('searchOrderId').addEventListener('input', function (e) {
+                const searchId = e.target.value;
+                if (searchId) {
+                    const filtered = allOrders.filter(o => o.orderGiftId.toString().includes(searchId));
+                    displayOrders(filtered);
+                } else {
+                    displayOrders(allOrders);
+                }
+            });
+        });
+
+        function checkLoginStatus() {
+            const username = sessionStorage.getItem('username');
+            const userId = sessionStorage.getItem('userId');
+            const guestLinks = document.getElementById('guest-links');
+            const userInfo = document.getElementById('user-info');
+            const welcomeMessage = document.getElementById('welcome-message');
+
+            if (username) {
+                guestLinks.style.display = 'none';
+                userInfo.style.display = 'flex';
+                welcomeMessage.textContent = `Chào, ${username}`;
+            } else {
+                alert('Vui lòng đăng nhập để xem đơn hàng');
+                window.location.href = '/front/auth';
+            }
+        }
+
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function handleLogout() {
+            sessionStorage.clear();
+            window.location.href = '/front/';
+        }
+
+        async function loadOrders() {
+            // Lấy userId từ session, default = 1 nếu chưa đăng nhập
+            const userId = sessionStorage.getItem('userId') || '1';
+            console.log('Loading orders for userId:', userId);
+
+            try {
+                // Gọi trực tiếp Gateway thay vì qua ProxyController
+                const res = await fetch(`http://localhost:8089/api/order-gifts/user/${userId}`);
+                console.log('Response status:', res.status);
+
+                const data = await res.json();
+                console.log('Raw response data:', data);
+                console.log('data.data:', data.data);
+                console.log('data.data type:', typeof data.data);
+                console.log('data.data is Array?:', Array.isArray(data.data));
+
+                // API trả về {success: true, message: "Success", data: [...]}
+                if (data.success && Array.isArray(data.data)) {
+                    allOrders = data.data;
+                } else if (Array.isArray(data)) {
+                    allOrders = data;
+                } else {
+                    allOrders = [];
+                }
+
+                console.log('Parsed orders:', allOrders);
+                console.log('Number of orders:', allOrders.length);
+
+                if (allOrders.length > 0) {
+                    console.log('Sample order:', allOrders[0]);
+                }
+
+                displayOrders(allOrders);
+
+                // Xử lý payment callback
+                checkPaymentCallback();
+            } catch (e) {
+                console.error('Error loading orders:', e);
+                document.getElementById('orders-container').innerHTML =
+                    '<p class="text-white text-center">Không thể tải đơn hàng</p>';
+            }
+        }
+
+        async function checkPaymentCallback() {
+            const urlParams = new URLSearchParams(window.location.search);
+
+            // Kiểm tra params từ VNPay
+            const vnpResponseCode = urlParams.get('vnp_ResponseCode');
+            const vnpTxnRef = urlParams.get('vnp_TxnRef');
+
+            console.log('=== checkPaymentCallback ===');
+            console.log('URL:', window.location.href);
+            console.log('vnp_ResponseCode:', vnpResponseCode);
+            console.log('vnp_TxnRef:', vnpTxnRef);
+
+            if (vnpResponseCode && vnpTxnRef) {
+                // Bỏ prefix "G" để lấy orderId
+                const orderId = vnpTxnRef.startsWith('G') ? vnpTxnRef.substring(1) : vnpTxnRef;
+                console.log('OrderId:', orderId);
+
+                if (vnpResponseCode === '00') {
+                    // Thanh toán thành công
+                    console.log('Updating order status to PAID...');
+                    try {
+                        const res = await fetch(`http://localhost:8089/api/order-gifts/${orderId}/status?status=PAID`, {
+                            method: 'PATCH'
+                        });
+
+                        if (res.ok) {
+                            showToast('Thanh toán thành công!', 'success');
+                            // Reload orders sau 1.5 giây
+                            setTimeout(() => {
+                                window.location.href = '/front/gift-orders';
+                            }, 1500);
+                        } else {
+                            showToast('Không thể cập nhật trạng thái đơn hàng', 'error');
+                        }
+                    } catch (e) {
+                        console.error('Error updating order status:', e);
+                        showToast('Lỗi khi cập nhật trạng thái', 'error');
+                    }
+                } else {
+                    // Thanh toán thất bại
+                    showToast('Thanh toán thất bại!', 'error');
+                    setTimeout(() => {
+                        window.location.href = '/front/gift-orders';
+                    }, 2000);
+                }
+            }
+        }
+
+        function displayOrders(orders) {
+            const container = document.getElementById('orders-container');
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = `
+                <div class="bg-white rounded-lg shadow-lg p-8 text-center">
+                    <p class="text-gray-600 mb-4">Bạn chưa có đơn quà tặng nào</p>
+                    <a href="/front/gift" class="inline-block px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                        Đặt quà tặng ngay
+                    </a>
+                </div>
+            `;
+                return;
+            }
+
+            container.innerHTML = orders.map(order => {
+                const statusColor = order.status === 'PAID' ? 'bg-green-100 text-green-800' :
+                    order.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-blue-100 text-blue-800';
+                const statusText = order.status === 'PAID' ? 'Đã thanh toán' :
+                    order.status === 'PENDING' ? 'Chờ xử lý' :
+                        order.status;
+
+                return `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-purple-600">Đơn hàng #${order.orderGiftId}</h3>
+                            <span class="inline-block px-3 py-1 rounded-full text-sm font-semibold ${statusColor} mt-2">
+                                ${statusText}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4 text-sm">
+                        <div>
+                            <p class="text-gray-600">Người nhận</p>
+                            <p class="font-semibold">${order.recipientName || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600">Số điện thoại</p>
+                            <p class="font-semibold">${order.recipientPhone || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600">Địa chỉ</p>
+                            <p class="font-semibold">${order.recipientAddress || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600">Ngày tạo đơn</p>
+                            <p class="font-semibold">${formatDate(order.createAt)}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600">Ngày giao dự kiến</p>
+                            <p class="font-semibold">${formatDate(order.deliveryDate)}</p>
+                        </div>
+                    </div>
+
+                    ${order.message ? `
+                        <div class="bg-gray-50 rounded p-3 mb-4">
+                            <p class="text-gray-600 text-sm">Lời nhắn: "${order.message}"</p>
+                        </div>
+                    ` : ''}
+
+                    ${order.items && order.items.length > 0 ? `
+                        <div class="mb-4">
+                            <h4 class="font-semibold mb-2">📚 Sách trong đơn:</h4>
+                            <div class="space-y-2">
+                                ${order.items.map(item => `
+                                    <div class="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                                        <img src="${item.bookCoverImageURL || 'https://via.placeholder.com/60'}" 
+                                             alt="${item.bookTitle}" class="w-16 h-20 object-cover rounded">
+                                        <div class="flex-1">
+                                            <p class="font-semibold">${item.bookTitle}</p>
+                                            <p class="text-sm text-gray-600">${item.bookAuthor || 'N/A'}</p>
+                                            <p class="text-sm">Số lượng: ${item.quantity}</p>
+                                        </div>
+                                        <p class="font-semibold text-purple-600">${(item.subtotal || 0).toLocaleString('vi-VN')}₫</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="border-t pt-4">
+                        <div class="flex justify-between items-center">
+                            <p class="text-xl font-bold text-purple-600">
+                                Tổng cộng: ${(order.totalAmount || 0).toLocaleString('vi-VN')}₫
+                            </p>
+                            <div class="space-x-2">
+                                <button onclick="viewOrderDetail(${order.orderGiftId})" 
+                                        class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300">
+                                    Xem chi tiết
+                                </button>
+                                ${order.status !== 'PAID' ? `
+                                    <button data-order-id="${order.orderGiftId || ''}" 
+                                            data-amount="${order.totalAmount || 0}"
+                                            onclick="console.log('Button data:', this.dataset); payOrder(this.dataset.orderId, this.dataset.amount)" 
+                                            class="px-4 py-2 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded hover:from-pink-600 hover:to-purple-600">
+                                        Thanh toán (${(order.totalAmount || 0).toLocaleString('vi-VN')}₫)
+                                    </button>
+                                ` : ''}
+                                ${order.status === 'PENDING' ? `
+                                    <button onclick="cancelOrder(${order.orderGiftId})" 
+                                            class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600">
+                                        Hủy đơn
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        async function viewOrderDetail(orderId) {
+            try {
+                const res = await fetch(`http://localhost:8089/api/order-gifts/${orderId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const order = data.data || data;
+
+                    // Tạo modal hiển thị chi tiết
+                    const detailsHTML = `
+                        <div class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center" onclick="this.remove()">
+                            <div class="bg-white rounded-lg max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+                                <div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-6 flex justify-between items-center sticky top-0">
+                                    <h2 class="text-2xl font-bold text-white">Chi tiết đơn hàng #${order.orderGiftId}</h2>
+                                    <button onclick="this.closest('.fixed').remove()" class="text-white hover:bg-white hover:bg-opacity-20 rounded-full p-2">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="p-6 space-y-4">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <p class="text-gray-600 text-sm">Trạng thái</p>
+                                            <p class="font-semibold">${order.status}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-600 text-sm">Tổng tiền</p>
+                                            <p class="font-semibold text-purple-600">${(order.totalAmount || 0).toLocaleString('vi-VN')}₫</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-600 text-sm">Người nhận</p>
+                                            <p class="font-semibold">${order.recipientName}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-600 text-sm">Số điện thoại</p>
+                                            <p class="font-semibold">${order.recipientPhone}</p>
+                                        </div>
+                                        <div class="col-span-2">
+                                            <p class="text-gray-600 text-sm">Địa chỉ giao hàng</p>
+                                            <p class="font-semibold">${order.recipientAddress}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-600 text-sm">Phương thức giao hàng</p>
+                                            <p class="font-semibold">${order.deliveryMethod}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-600 text-sm">Ngày giao dự kiến</p>
+                                            <p class="font-semibold">${formatDate(order.deliveryDate)}</p>
+                                        </div>
+                                        ${order.message ? `
+                                        <div class="col-span-2">
+                                            <p class="text-gray-600 text-sm">Lời nhắn</p>
+                                            <p class="font-semibold italic">"${order.message}"</p>
+                                        </div>
+                                        ` : ''}
+                                    </div>
+                                    
+                                    ${order.orderGiftDetails && order.orderGiftDetails.length > 0 ? `
+                                    <div class="border-t pt-4">
+                                        <h3 class="font-bold text-lg mb-3">📚 Sách trong đơn hàng</h3>
+                                        <div class="space-y-3">
+                                            ${order.orderGiftDetails.map(detail => `
+                                                <div class="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
+                                                    <img src="${detail.book?.coverImageURL || 'https://via.placeholder.com/80'}" 
+                                                         alt="${detail.book?.title || 'Book'}" 
+                                                         class="w-20 h-24 object-cover rounded">
+                                                    <div class="flex-1">
+                                                        <p class="font-semibold text-lg">${detail.book?.title || 'N/A'}</p>
+                                                        <p class="text-gray-600">${detail.book?.author || 'N/A'}</p>
+                                                        <p class="text-sm text-gray-500">Số lượng: ${detail.quantity}</p>
+                                                        <p class="text-sm text-gray-500">Đơn giá: ${(detail.price || 0).toLocaleString('vi-VN')}₫</p>
+                                                    </div>
+                                                    <div class="text-right">
+                                                        <p class="font-bold text-purple-600">${(detail.subtotal || 0).toLocaleString('vi-VN')}₫</p>
+                                                    </div>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                    ` : ''}
+                                    
+                                    <div class="border-t pt-4">
+                                        <div class="space-y-2">
+                                            <div class="flex justify-between">
+                                                <span class="text-gray-600">Phí gói quà</span>
+                                                <span class="font-semibold">${(order.giftWrapFee || 0).toLocaleString('vi-VN')}₫</span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span class="text-gray-600">Phí vận chuyển</span>
+                                                <span class="font-semibold">${(order.shippingFee || 0).toLocaleString('vi-VN')}₫</span>
+                                            </div>
+                                            <div class="flex justify-between text-lg font-bold border-t pt-2">
+                                                <span>Tổng cộng</span>
+                                                <span class="text-purple-600">${(order.totalAmount || 0).toLocaleString('vi-VN')}₫</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    document.body.insertAdjacentHTML('beforeend', detailsHTML);
+                } else {
+                    alert('Không thể tải chi tiết đơn hàng');
+                }
+            } catch (e) {
+                console.error('Error loading order detail:', e);
+                alert('Lỗi: ' + e.message);
+            }
+        }
+
+        let currentOrderId = null;
+        let currentOrderAmount = null;
+
+        function payOrder(orderId, amount) {
+            // Convert to proper types
+            const orderIdNum = parseInt(orderId);
+            const amountNum = parseFloat(amount);
+
+            console.log('payOrder called with:', { orderId: orderIdNum, amount: amountNum });
+
+            if (!orderIdNum || !amountNum || amountNum <= 0) {
+                alert('Thông tin đơn hàng không hợp lệ. Vui lòng thử lại!');
+                console.error('Invalid data:', { orderIdNum, amountNum });
+                return;
+            }
+
+            currentOrderId = orderIdNum;
+            currentOrderAmount = amountNum;
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.add('hidden');
+            currentOrderId = null;
+            currentOrderAmount = null;
+        }
+
+        async function selectPaymentMethod(method) {
+            // Lưu giá trị trước khi close modal (vì closePaymentModal sẽ reset về null)
+            const orderId = currentOrderId;
+            const amount = currentOrderAmount;
+
+            closePaymentModal();
+
+            if (method === 'VNPAY') {
+                await payWithVNPay(orderId, amount);
+            } else if (method === 'COD') {
+                await payWithCOD(orderId);
+            }
+        }
+
+        async function payWithVNPay(orderId, amount) {
+            try {
+                // Đảm bảo amount là số nguyên
+                const amountNumber = parseInt(amount) || 0;
+
+                console.log('=== payWithVNPay ===');
+                console.log('Input orderId:', orderId, 'amount:', amount);
+                console.log('Converted amountNumber:', amountNumber);
+
+                const requestBody = {
+                    orderId: 'G' + orderId,
+                    amount: amountNumber,
+                    orderInfo: 'Thanh toan don hang qua tang #' + orderId
+                };
+                console.log('Request body:', JSON.stringify(requestBody));
+
+                // Gọi API tạo payment URL qua ProxyController
+                const res = await fetch('http://localhost:8089/api/payment/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    // Redirect đến VNPay
+                    if (data.paymentUrl || data.url) {
+                        window.location.href = data.paymentUrl || data.url;
+                    } else {
+                        alert('Không nhận được URL thanh toán!');
+                    }
+                } else {
+                    alert('❌ Không thể tạo thanh toán VNPay!');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('❌ Lỗi: ' + e.message);
+            }
+        }
+
+        async function payWithCOD(orderId) {
+            try {
+                const res = await fetch(`http://localhost:8089/api/order-gifts/${orderId}/pay`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ paymentMethod: 'COD' })
+                });
+
+                if (res.ok) {
+                    alert('✅ Đã xác nhận thanh toán COD!');
+                    loadOrders();
+                } else {
+                    alert('❌ Thanh toán thất bại!');
+                }
+            } catch (e) {
+                alert('❌ Lỗi: ' + e.message);
+            }
+        }
+
+
+
+        async function cancelOrder(orderId) {
+            if (!confirm('Xác nhận hủy đơn hàng #' + orderId + '?\n\nSố lượng sách sẽ được hoàn lại vào kho.')) return;
+
+            try {
+                const res = await fetch(`http://localhost:8089/api/order-gifts/${orderId}`, {
+                    method: 'DELETE'
+                });
+
+                if (res.ok) {
+                    alert('✅ Đã hủy đơn hàng thành công!');
+                    loadOrders();
+                } else {
+                    const error = await res.json();
+                    alert('❌ Hủy đơn thất bại: ' + (error.message || 'Lỗi không xác định'));
+                }
+            } catch (e) {
+                console.error('Error canceling order:', e);
+                alert('❌ Lỗi: ' + e.message);
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function (e) {
+            const userMenu = document.getElementById('user-menu');
+            if (!e.target.closest('#user-info')) {
+                userMenu.classList.add('hidden');
+            }
+        });
+    </script>
+
+    <!-- Navbar scripts -->
+    <div th:replace="~{fragments/navbar :: navbar-scripts}"></div>
+
+</body>
+
+</html>
